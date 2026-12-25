@@ -24,7 +24,7 @@
 
 ---
 
-> **Blood is liquid; sidian is obsidian.** A drop of red blood falls onto black stone, runs through its cracks and climbs up as the name. When the tagline is said, it all turns blue. Scroll, and the film keeps moving: text melts into a diagram, a code change cracks open to show its reason, notes link into a graph, and the app is measured in speed and weight against Obsidian. At the end, the liquid becomes the button that opens the demo.
+> **Blood is liquid; sidian is obsidian.** A drop of red blood falls onto black stone, runs through its cracks and climbs up as the name. When the tagline is said, it all turns blue. Scroll, and the film keeps moving: text melts into a diagram, a code change cracks open to show its reason, notes link into a graph, and the app is measured in speed and weight against Obsidian. At the end stands a stone with light in its cracks: the button that opens the demo.
 
 ## What's inside
 
@@ -81,7 +81,7 @@ The site builds with Node alone: the compiled WebAssembly in `public/` and the g
 | `src/components/`, `src/layouts/` | The homepage's scroll scenes, header, footer and shared page layout |
 | `src/content/docs/docs/` | The documentation in Markdown, shown at `/docs/`. A new page also needs a line in `sidebar` in `astro.config.mjs` |
 | `film/` | The film's motion in Blood: `film.blood` has the drop and the splash, `word.blood` the name, `stone.blood` the cracks of the floor. `film/build.sh` tests it and writes `public/film.wasm`, which is in git |
-| `src/film/` | Draws that motion: `liquid.frag.glsl` is the light, `opening.ts` plays it, `letters.ts` fills the tagline, and `text.ts`, `code.ts`, `veins.ts`, `speed.ts`, `weight.ts` and `ending.ts` are the scroll scenes |
+| `src/film/` | Draws that motion: `liquid.frag.glsl` is the light, `opening.ts` plays it, `letters.ts` fills the tagline, and `text.ts`, `code.ts`, `veins.ts`, `speed.ts` and `weight.ts` are the scroll scenes; `shards.ts` and `ending.ts` make the last button |
 | `notes/` | Made-up notes for the pictures of the homepage. `tools/app-shots.sh` photographs the real app with them |
 | `demo/` | `demo/build.sh` builds the app from `../bloodsidian` (or `BLOODSIDIAN`) and makes small fonts; the results in `public/demo/` and `src/demo/blood/` are in git. `demo/notes/` holds the demo's own notes for the browser |
 | `src/demo/` | The page around the app: `app.ts` for input and errands, `paint.ts` for drawing, `keep.ts` for storage. `src/demo/blood/` are Blood's own scripts, never edited here |

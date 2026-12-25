@@ -1,22 +1,48 @@
 ---
-// The end of the homepage: the liquid becomes the button that opens the demo.
+// The end of the homepage: a stone with light behind it is the button that opens the demo. It is a normal link, there from the
+// first moment. Under the pointer its shards drift apart, and the light breaks through; a click bursts it.
+import { HIGH, WIDE, facets, middle, shards } from '../film/shards';
 import Scene from './Scene.astro';
 ---
 
-<Scene name="ending" title="Now you." text="This is the real app, running in a page. The notes are made up, so change anything.">
+<Scene name="ending" title="Now you." text="This is the real app, running in a page. The notes are made up, so change anything." still>
 	<div class="end">
-		<a class="go" data-go href="/demo/"><span data-label>Try it in your browser</span></a>
-		<p class="more wide-only" data-more>3 MB, nothing to install. What you write stays in your browser.</p>
-		<p class="more small-only" data-more>The demo needs a computer’s screen for now.</p>
+		<a class="go" data-go href="/demo/">
+			<span class="halo" aria-hidden="true"></span>
+			<svg viewBox={`0 0 ${WIDE} ${HIGH}`} aria-hidden="true">
+				<defs>
+					<radialGradient id="light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150">
+						<stop offset="0" stop-color="#f4f8ff"></stop>
+						<stop offset="0.22" stop-color="#a9c4ff"></stop>
+						<stop offset="0.6" stop-color="#4a7bff"></stop>
+						<stop offset="1" stop-color="#4a7bff" stop-opacity="0"></stop>
+					</radialGradient>
+					<linearGradient id="slab" x1="0" y1="0" x2="0.35" y2="1">
+						<stop offset="0" stop-color="#2a3660"></stop>
+						<stop offset="0.5" stop-color="#141a2e"></stop>
+						<stop offset="1" stop-color="#0b0e18"></stop>
+					</linearGradient>
+					<clipPath id="inside"><polygon points="26,1 112,-3 196,0 300,-4 402,0 444,42 413,95 306,99 221,96 127,100 22,94 -3,47"></polygon></clipPath>
+				</defs>
+				<polygon class="behind" points="33,8 112,4 196,7 300,3 396,7 434,42 406,88 306,92 221,89 127,93 29,87 6,47"></polygon>
+				<g clip-path="url(#inside)"><circle class="near" r="150" fill="url(#light)"></circle></g>
+				{shards.map(({ points, x, y, turn, tone }) => <polygon class="shard" points={points} fill={tone} style={`--dx:${x.toFixed(1)}px;--dy:${y.toFixed(1)}px;--turn:${turn.toFixed(1)}deg`} />)}
+				<g class="middle">
+					<polygon points={middle} fill="url(#slab)"></polygon>
+					{facets.map((points, i) => <polygon class="facet" points={points} style={`opacity:${[0.075, 0.03, 0.045][i]}`} />)}
+				</g>
+			</svg>
+			<span class="label" data-label>Try it in your browser</span>
+		</a>
+		<p class="more wide-only">3 MB, nothing to install. What you write stays in your browser.</p>
+		<p class="more small-only">The demo needs a computer’s screen for now.</p>
 	</div>
 </Scene>
 <div class="flood" data-flood aria-hidden="true"></div>
 
 <script>
-	import { openFrom, playEnding } from '../film/ending';
-	import { prepare } from '../film/stage';
+	import { openFrom } from '../film/ending';
 	openFrom(document.querySelector<HTMLAnchorElement>('[data-go]')!, document.querySelector<HTMLElement>('[data-flood]')!);
-	prepare('ending', playEnding);
 </script>
 
 <style>
@@ -29,28 +55,109 @@ import Scene from './Scene.astro';
 		min-height: 14rem;
 	}
 	.go {
+		--open: 0;
+		position: relative;
 		display: grid;
 		place-items: center;
-		width: min(27rem, 82vw);
-		height: clamp(4.5rem, 3.6rem + 2.2vw, 6rem);
-		border-radius: 99rem;
-		background: #1b3fae;
+		width: min(33rem, 88vw);
+		aspect-ratio: 440 / 96;
 		color: #fff;
-		font-size: clamp(1.2rem, 1rem + 0.9vw, 1.65rem);
+		font-size: clamp(1rem, 0.8rem + 1.2vw, 1.6rem);
 		font-weight: 620;
 		letter-spacing: -0.015em;
 		text-decoration: none;
+		-webkit-tap-highlight-color: transparent;
 	}
 	.go:focus-visible {
-		outline-offset: 8px;
+		outline-offset: 14px;
+		border-radius: 8px;
 	}
-	/* The canvas draws the liquid; the words stand over it. */
-	:global([data-plays]) .go {
+	.go > * {
+		grid-area: 1 / 1;
+	}
+	svg {
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.label {
 		position: relative;
-		z-index: 1;
-		background: none;
+		transition: scale 420ms var(--ease);
+	}
+	/* The light behind the stone breathes. Only its opacity changes, which costs next to nothing. */
+	.halo {
+		width: 112%;
+		height: 190%;
+		background: radial-gradient(closest-side, rgb(64 110 255 / 0.42), rgb(64 110 255 / 0.12) 55%, transparent);
+		opacity: 0.55;
+		animation: breathe 3.6s ease-in-out infinite alternate;
+	}
+	@keyframes breathe {
+		to {
+			opacity: 1;
+		}
+	}
+	.behind {
+		fill: #3c6cf5;
+	}
+	.near {
+		opacity: 0;
+		transform: translate(var(--x, 220px), var(--y, 48px));
+		transition: opacity 260ms var(--ease);
+	}
+	.shard {
+		stroke: #2f4a9c;
+		stroke-width: 0.8;
+		stroke-linejoin: round;
+		transform-box: fill-box;
+		transform-origin: center;
+		transition: transform 520ms cubic-bezier(0.2, 0.9, 0.25, 1);
+	}
+	.middle {
+		stroke: #6b93ff;
+		stroke-width: 1.2;
+		stroke-linejoin: round;
+		transform-origin: 220px 48px;
+		transition: transform 420ms var(--ease);
+	}
+	.facet {
+		fill: #dfe8ff;
+		stroke: none;
+	}
+	.go:hover .shard,
+	.go:focus-visible .shard {
+		transform: translate(var(--dx), var(--dy)) rotate(var(--turn));
+	}
+	.go:hover .near,
+	.go:focus-visible .near {
+		opacity: 1;
+	}
+	.go:active .shard {
+		transform: translate(calc(var(--dx) * 0.2), calc(var(--dy) * 0.2));
+		transition-duration: 90ms;
+	}
+	.go:active .middle,
+	.go:active .label {
+		transform: scale(0.98);
+		transition-duration: 90ms;
+	}
+	/* Before it is seen for the first time it lies in pieces, and closes when it comes into view. */
+	.go[data-apart] .shard {
+		transform: translate(calc(var(--dx) * 9), calc(var(--dy) * 9)) rotate(calc(var(--turn) * 14));
+		transition: none;
+	}
+	.go[data-closes] .shard {
+		transition: transform 900ms cubic-bezier(0.2, 0.85, 0.2, 1);
+	}
+	.go[data-bursts] .shard {
+		opacity: 0;
+		transform: translate(calc(var(--dx) * 26), calc(var(--dy) * 26)) rotate(calc(var(--turn) * 22));
+		transition:
+			transform 480ms cubic-bezier(0.1, 0.6, 0.4, 1),
+			opacity 200ms 260ms;
 	}
 	.more {
+		/* Shards fly behind the words. */
 		position: relative;
 		z-index: 1;
 		margin: 0;
@@ -69,6 +176,15 @@ import Scene from './Scene.astro';
 		}
 		.small-only {
 			display: block;
+		}
+	}
+	@media (forced-colors: active) {
+		.go {
+			border: 2px solid LinkText;
+		}
+		svg,
+		.halo {
+			display: none;
 		}
 	}
 	.flood {

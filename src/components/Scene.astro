@@ -7,11 +7,13 @@ interface Props {
 	text: string;
 	/** What the picture shows, for those who cannot see it. */
 	says?: string;
+	/** Nothing is drawn over it. */
+	still?: boolean;
 }
-const { name, title, text, says } = Astro.props;
+const { name, title, text, says, still } = Astro.props;
 ---
 
-<section class="scene" id={name} data-scene={name}>
+<section class="scene" id={name} data-scene={name} data-still={still}>
 	<div class="stage">
 		<div class="words">
 			<h2>{title}</h2>
@@ -20,8 +22,14 @@ const { name, title, text, says } = Astro.props;
 		<figure data-art aria-label={says}>
 			<slot />
 		</figure>
-		<canvas data-ink aria-hidden="true"></canvas>
-		<canvas data-letters aria-hidden="true"></canvas>
+		{
+			!still && (
+				<>
+					<canvas data-ink aria-hidden="true" />
+					<canvas data-letters aria-hidden="true" />
+				</>
+			)
+		}
 	</div>
 </section>
 
@@ -124,6 +132,7 @@ const { name, title, text, says } = Astro.props;
 		}
 	}
 	/* A scene that plays fills the screen once. */
+	[data-still] .stage,
 	[data-plays] .stage {
 		grid-template-rows: auto 1fr;
 		min-height: 100svh;
