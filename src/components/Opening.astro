@@ -1,0 +1,214 @@
+---
+// The first screen: a drop of red blood falls on black stone, runs through its cracks and climbs up as the name: Blood is
+// liquid, sidian is obsidian. It turns blue when the tagline is said. Under the pointer, Blood melts and sidian breaks. The canvas draws the word over the real one. Without scripts, WebGL or motion it is a still page with the same words.
+import { getImage } from 'astro:assets';
+import highRed from '../assets/app-high-red.webp';
+import high from '../assets/app-high.webp';
+import wideRed from '../assets/app-wide-red.webp';
+import wide from '../assets/app-wide.webp';
+import Letters from './Letters.astro';
+
+const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRed, highRed].map((src) => getImage({ src, format: 'webp', quality: 82 })));
+---
+
+<section class="opening" data-opening>
+	<div class="behind" data-app>
+		<picture>
+			<source media="(max-width: 40rem) and (max-aspect-ratio: 3/4)" srcset={onHigh.src} width={high.width} height={high.height} />
+			<img src={onWide.src} width={wide.width} height={wide.height} alt="" />
+		</picture>
+		<picture class="red">
+			<source media="(max-width: 40rem) and (max-aspect-ratio: 3/4)" srcset={redHigh.src} width={high.width} height={high.height} />
+			<img src={redWide.src} width={wide.width} height={wide.height} alt="" />
+		</picture>
+	</div>
+	<canvas aria-hidden="true"></canvas>
+	<header>
+		<nav aria-label="Main"><a href="/docs/">Documentation</a></nav>
+	</header>
+	<div class="stand" data-stand>
+		<h1 data-word aria-label="Bloodsidian"><span data-part>Blood</span><span data-part>sidian</span></h1>
+	</div>
+	<div class="below">
+		<p class="tagline" data-tagline><Letters text="Blue-blooded knowledge base" strong={12} /></p>
+		<p class="about">A light, native note app for developers. It opens the Markdown notes you already have.</p>
+	</div>
+</section>
+
+<script is:inline>
+	// Hides the words before the first picture, but only when the film can play, and never for long.
+	(() => {
+		const page = document.documentElement;
+		if (!window.WebAssembly || !document.createElement('canvas').getContext('webgl2')) return;
+		page.dataset.film = 'waiting';
+		page.dataset.blood = 'red';
+		setTimeout(() => page.dataset.film === 'waiting' && (delete page.dataset.film, delete page.dataset.blood), 5000);
+	})();
+</script>
+<script>
+	import { playOpening } from '../film/opening';
+	const root = document.querySelector<HTMLElement>('[data-opening]');
+	if (root && document.documentElement.dataset.film)
+		playOpening(root).catch((why) => {
+			delete document.documentElement.dataset.film;
+			delete document.documentElement.dataset.blood;
+			console.warn('The opening cannot play:', why);
+		});
+</script>
+
+<style>
+	.opening {
+		--rest: 1;
+		--say: 1;
+		position: relative;
+		height: 100svh;
+		min-height: 17rem;
+		overflow: hidden;
+		background: var(--ground);
+		/* A finger that moves sideways melts the name; up and down still scrolls. */
+		touch-action: pan-y pinch-zoom;
+	}
+	/* The glow of the liquid, for when nothing draws it. */
+	.opening::before {
+		content: '';
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(ellipse 42% 20% at 50% 61%, #1d2d62, transparent);
+		opacity: var(--rest);
+	}
+	:global([data-film='waiting']) .opening {
+		--rest: 0;
+		--say: 0;
+	}
+	/* The real app, with made-up notes: a still picture behind the canvas, which is empty there. */
+	.behind {
+		position: absolute;
+		inset: 0 0 41%;
+		overflow: hidden;
+	}
+	.behind img {
+		position: absolute;
+		top: 4.25rem;
+		left: 50%;
+		width: min(84vw, 128svh);
+		height: auto;
+		translate: -50% 0;
+	}
+	/* While the film plays it rises from the floor. It is red like the blood, until that turns blue. */
+	:global([data-film]) .behind picture {
+		display: block;
+		height: 100%;
+		will-change: transform;
+		transform: translate(calc(var(--aside, 0) * 1px), calc((1 - var(--window, 0)) * 105%));
+	}
+	.behind .red {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		transition: opacity 900ms 250ms var(--ease);
+	}
+	:global([data-blood='red']) .behind .red {
+		opacity: 1;
+	}
+	:global([data-film='waiting']) .behind {
+		visibility: hidden;
+	}
+	canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		visibility: hidden;
+	}
+	:global([data-film='playing']) canvas,
+	:global([data-film='over']) canvas {
+		visibility: visible;
+	}
+	header {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		padding: 0.75rem clamp(1.25rem, 4vw, 3rem);
+		font-size: 1rem;
+	}
+	header a {
+		padding: 0.6rem 0;
+		color: var(--text);
+		text-decoration: none;
+	}
+	header a:hover {
+		color: var(--link);
+	}
+	/* Its lower edge is the waterline. What is below it is still in the liquid. */
+	.stand {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 41%;
+		overflow: hidden;
+	}
+	h1 {
+		margin: 0;
+		padding-top: 0.06em;
+		/* The letters stand on the lower edge: this is the space that the font keeps below them. */
+		margin-bottom: -0.14em;
+		/* Even with every letter full it is not wider than the screen. */
+		font: 640 min(20.5vw, 44svh, 19rem)/1 var(--font-display);
+		text-align: center;
+		white-space: nowrap;
+		cursor: default;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	/* On a narrow, high screen the name stands on two lines, and is much larger. */
+	@media (max-width: 40rem) and (min-aspect-ratio: 1/3) and (max-aspect-ratio: 3/4) {
+		h1 {
+			font-size: min(39vw, 25svh);
+			line-height: 0.8;
+			margin-bottom: -0.04em;
+		}
+		h1 span {
+			display: block;
+		}
+	}
+	:global([data-film]) h1 {
+		color: transparent;
+	}
+	.below {
+		position: absolute;
+		inset: auto 1.25rem clamp(0.75rem, 6svh, 4rem);
+		text-align: center;
+		text-wrap: balance;
+	}
+	.tagline {
+		margin: 0;
+		font: 400 clamp(1.3rem, 0.9rem + 1vw, 1.8rem)/1.2 var(--font-display);
+		letter-spacing: 0.045em;
+		cursor: default;
+	}
+	/* Until its heart beats, everything here is red. */
+	:global([data-blood='red']) .opening {
+		--blue: #f0393f;
+		--link: #ff7277;
+	}
+	.tagline :global([data-strong]) {
+		--text: var(--link);
+		transition: color 700ms var(--ease);
+	}
+	/* Said letter by letter, each coming out of a blur. */
+	.tagline :global([data-letter]) {
+		--said: clamp(0, (var(--say) * 1.25 - var(--i)) * 4, 1);
+		opacity: var(--said);
+		filter: blur(calc((1 - var(--said)) * 0.3em));
+	}
+	.about {
+		opacity: var(--rest);
+		max-width: 34rem;
+		margin: 0.6rem auto 0;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+</style>

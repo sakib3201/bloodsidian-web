@@ -1,0 +1,25 @@
+---
+// Text whose letters can change one by one. Screen readers and search engines get it whole.
+interface Props {
+	text: string;
+	/** So many letters from the start are in the colour of the blood. */
+	strong?: number;
+}
+const { text, strong = 0 } = Astro.props;
+---
+
+<span class="whole">{text}</span><span aria-hidden="true">{[...text].map((c, i) => (c === ' ' ? ' ' : <span data-letter data-strong={i < strong ? '' : undefined} style={`--i:${i / text.length}`}>{c}</span>))}</span>
+
+<style>
+	.whole {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	[data-letter] {
+		position: relative;
+	}
+</style>

@@ -1,0 +1,183 @@
+/// The opening: a drop hangs, falls and lands, and its liquid climbs up as the name (`word.blood`). Everything follows from the time alone, so the page
+/// can jump to any moment. One unit is about the width of the drop.
+namespace film
+
+pub const RADIUS: f32 = 0.46
+const HANGS_AT: f32 = 2.05
+const TOP: f32 = 5.0
+/// When the thread breaks, in seconds.
+pub const BREAKS: f32 = 1.7
+const PULL: f32 = 13.0
+/// When the drop touches the surface.
+pub const LANDS: f32 = 2.16
+/// How long the crown of the splash stands.
+const CROWN: f32 = 0.95
+/// The tagline is said between these two. Then the heart beats, and the red blood turns blue.
+const SPEAKS: f32 = 5.2
+const TURNS: f32 = 6.7
+/// When all is there.
+const ENDS: f32 = 9.0
+
+pub struct Film { time: f32 = 0.0, word: Word }
+
+/// What the page needs to know besides the word.
+@derive(Copy)
+pub struct Now {
+    /// The middle of the drop, and how much longer than wide it is.
+    y: f32, stretch: f32
+    /// The thread it hangs from: how thick it is and where it ends.
+    thread: f32, thread_top: f32
+    light: f32
+    /// The splash: how wide its wall is below and above, how high and how thick, and how far its beads have flown off.
+    crown_low: f32, crown_high: f32, crown_tall: f32, crown_thick: f32, crown_fly: f32
+    /// How far the word has climbed, and how far the rest of the page has come.
+    rise: f32, rest: f32
+    /// How far the app's window has come up behind the word, and how much of the tagline is said.
+    window: f32, say: f32
+    /// Seconds since the blood began to turn blue, below zero before.
+    turn: f32
+    /// Nothing moves any more.
+    done: bool
+}
+
+pub fn Film.new() -> Film { Film { word: Word.new() } }
+
+/// From 0 to 1 between two moments, starting and ending gently.
+fn ease(t: f32, from: f32, to: f32) -> f32 {
+    let x = std.num.clamp((t - from) / (to - from), 0.0, 1.0)
+    x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
+}
+
+/// From 0 to 1, fast at first and settling softly.
+fn settle(t: f32, from: f32, to: f32) -> f32 {
+    let x = 1.0 - std.num.clamp((t - from) / (to - from), 0.0, 1.0)
+    1.0 - x * x * x * x
+}
+
+/// Where the middle of the drop is. It sinks a little while its thread gets longer, then it falls.
+pub fn drop_at(t: f32) -> f32 {
+    let sag = HANGS_AT - 0.24 * ease(t, 0.5, BREAKS + 0.25)
+    if t <= BREAKS { sag } else { sag - 0.5 * PULL * (t - BREAKS) * (t - BREAKS) }
+}
+
+pub fn Film.now(f: Film) -> Now {
+    let t = f.time
+    let y = drop_at(t)
+    let free = std.num.max(t - BREAKS, 0.0)
+    // Hanging, the weight pulls it long. Free, it swings between long and flat, and falls slightly long.
+    let stretch = if free <= 0.0 { 1.0 + 0.10 * ease(t, 0.4, BREAKS) } else { 1.0 + 0.10 * (-5.0 * free).exp() * (22.0 * free).cos() + 0.05 * std.num.min(free * 3.0, 1.0) }
+    let thin = 1.0 - ease(t, 0.55, BREAKS)
+    let s = std.num.clamp((t - LANDS) / CROWN, 0.0, 1.0)
+    // Thrown up fast, it falls back slowly.
+    let tall = if t > LANDS { 1.02 * (s.sqrt() * 3.1415927).sin() } else { 0.0 }
+    Now {
+        y, stretch
+        thread: if free <= 0.0 { 0.012 + 0.10 * thin * thin } else { 0.012 * std.num.max(1.0 - free * 6.0, 0.0) }
+        // The broken thread runs back into the drop.
+        thread_top: if free <= 0.0 { TOP } else { y + std.num.max((TOP - y) * (1.0 - settle(free, 0.0, 0.2)), 0.0) }
+        light: ease(t, 0.05, 1.1)
+        crown_low: 0.36 + 0.62 * s.sqrt(), crown_high: 0.44 + 0.98 * s.sqrt(), crown_tall: std.num.max(tall, 0.0)
+        crown_thick: 0.05 * (1.0 - s) + 0.006, crown_fly: s * s * 0.5
+        rise: settle(t, RISES, STANDS), rest: ease(t, ENDS - 1.2, ENDS - 0.3)
+        window: settle(t, STANDS - 0.2, HARD + 0.2), say: std.num.clamp((t - SPEAKS) / (TURNS - 0.35 - SPEAKS), 0.0, 1.0), turn: t - TURNS
+        done: t > ENDS
+    }
+}
+
+/// Goes to a moment.
+pub fn Film.seek(mut f: Film, t: f32) { f.time = std.num.clamp(t, 0.0, 20.0) }
+
+@export("film_open")
+pub fn film_open() -> u64 { std.hot.box_new<Film>(Film.new()) }
+
+@export("film_seek")
+pub fn film_seek(film: u64, seconds: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.seek(seconds)
+    true
+}
+
+/// Writes `Now` as seventeen numbers, the drop's radius first.
+@export("film_values")
+pub fn film_values(film: u64, mut out: [f32]) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    if out.len() < 17 { return false }
+    let n = f.now()
+    let all: [f32; 17] = [RADIUS, n.y, n.stretch, n.thread, n.thread_top, n.light, n.crown_low, n.crown_high, n.crown_tall, n.crown_thick, n.crown_fly, n.rise, n.rest, n.window, n.say, n.turn, if n.done { 1.0 } else { 0.0 }]
+    for i in 0..17 { out[i] = all[i] }
+    true
+}
+
+/// Where the word is, in units.
+@export("film_word")
+pub fn film_word(film: u64, left: f32, bottom: f32, width: f32, height: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.left = left
+    f.word.bottom = bottom
+    f.word.width = width
+    f.word.height = height
+    true
+}
+
+/// Which part of the word is stone.
+@export("film_split")
+pub fn film_split(film: u64, across: f32, upward: f32, from: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.across = across
+    f.word.upward = upward
+    f.word.from = from
+    true
+}
+
+@export("film_strike")
+pub fn film_strike(film: u64, x: f32, y: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.strike(x, y)
+    true
+}
+
+@export("film_hand")
+pub fn film_hand(film: u64, x: f32, y: f32, vx: f32, vy: f32, weight: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.hand = Hand { x, y, vx, vy, weight }
+    true
+}
+
+@export("film_sheet")
+pub fn film_sheet(film: u64, mut out: [f32]) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    if out.len() < COLS * ROWS * 4 { return false }
+    f.word.write(f.time, mut out)
+    true
+}
+
+@export("film_shape")
+pub fn film_shape(ink: [u8], width: u32, height: u32, soft: u32, mut out: [f32]) -> bool {
+    let (w, h) = (width.to_u64(), height.to_u64())
+    if w < 2 || h < 2 || ink.len() < w * h || out.len() < w * h * 2 { return false }
+    shape(ink, w, h, soft.to_u64(), mut out)
+    true
+}
+
+@export("film_flow")
+pub fn film_flow(film: u64, seconds: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.flow(seconds)
+}
+
+/// The cracks of the floor (`stone.blood`), as four bytes for each place.
+@export("film_cracks")
+pub fn film_cracks(size: u32, mut out: [u8]) -> bool {
+    let n = size.to_u64()
+    if n < 2 || out.len() < n * n * 4 { return false }
+    cracks(n, mut out)
+    true
+}
