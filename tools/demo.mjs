@@ -10,6 +10,8 @@ const shots = path.resolve(import.meta.dirname, '../.shots');
 fs.mkdirSync(shots, { recursive: true });
 const { base, server } = await serve();
 let failed = false;
+/** Places in the example notes, in a window of 1280 x 800: a link, a box to tick, and a note that is only words. */
+const [LINK, TICK, SAMPLE, PLAIN] = [[551, 373], [388, 216], 'Sample project/', '2026-12-14'];
 
 async function use(name) {
 	const problems = [];
@@ -52,7 +54,8 @@ async function use(name) {
 	check((await title()).startsWith('Start here'), 'the first note is not open');
 
 	// Reading: links, drawings, scripts, changes.
-	await page.mouse.click(785, 436);
+	await jump('5 Links');
+	await page.mouse.click(LINK[0], LINK[1]);
 	await rest(500);
 	check((await title()).startsWith('Job queue'), 'a click on a link does not open its note');
 	await shot('diagram');
@@ -83,19 +86,19 @@ async function use(name) {
 
 	// Writing.
 	await open();
-	await jump('Start here');
-	await page.mouse.click(388, 403);
-	await until('a tick is not kept', async () => (await text('Start here.md'))?.includes('- [x] **Tick this box.**'));
-	await jump('Ideas');
+	await jump('Deploy');
+	await page.mouse.click(TICK[0], TICK[1]);
+	await until('a tick is not kept', async () => (await text(`${SAMPLE}Runbooks/Deploy.md`))?.includes('- [x] The changelog'));
+	await jump(PLAIN);
 	await page.mouse.click(700, 230);
 	await page.keyboard.press('Control+End');
 	await page.keyboard.press('Enter');
 	await page.keyboard.type('Written in the browser: é, ß and 1 < 2.');
-	await until('typed text is not kept', async () => (await text('Ideas.md'))?.includes('Written in the browser: é, ß and 1 < 2.'));
+	await until('typed text is not kept', async () => (await text(`${SAMPLE}Daily/${PLAIN}.md`))?.includes('Written in the browser: é, ß and 1 < 2.'));
 	if (name === 'chromium') {
 		await page.evaluate(() => navigator.clipboard.writeText(' Pasted text.'));
 		await page.keyboard.press('Control+v');
-		await until('pasted text is not kept', async () => (await text('Ideas.md'))?.includes('1 < 2. Pasted text.'));
+		await until('pasted text is not kept', async () => (await text(`${SAMPLE}Daily/${PLAIN}.md`))?.includes('1 < 2. Pasted text.'));
 		await page.keyboard.press('Control+a');
 		await page.keyboard.press('Control+c');
 		await rest();
@@ -104,7 +107,7 @@ async function use(name) {
 	await page.keyboard.press('Control+End');
 	await page.keyboard.type('QQQ');
 	await page.keyboard.press('Control+z');
-	await until('undo does not work', async () => !(await text('Ideas.md'))?.includes('QQQ'));
+	await until('undo does not work', async () => !(await text(`${SAMPLE}Daily/${PLAIN}.md`))?.includes('QQQ'));
 	await shot('typing');
 	await page.keyboard.press('Escape');
 
@@ -112,30 +115,30 @@ async function use(name) {
 	await press('New note');
 	await page.keyboard.type('From the web');
 	await page.keyboard.press('Enter');
-	await until('a new note is not kept', async () => (await text('From the web.md')) !== undefined);
+	await until('a new note is not kept', async () => (await text(`${SAMPLE}Daily/From the web.md`)) !== undefined);
 	await jump('Leases');
 	await page.keyboard.press('Escape');
 	await page.keyboard.press('F2');
 	await rest();
 	await page.keyboard.press('Control+a');
-	await page.keyboard.type('Architecture/Borrowed jobs');
+	await page.keyboard.type('Sample project/Architecture/Borrowed jobs');
 	await page.keyboard.press('Enter');
-	await until('a new name is not kept', async () => (await kept()).notes?.some((n) => n.path === 'Architecture/Borrowed jobs.md'));
-	await until('links do not follow the new name', async () => (await text('Reviews/Lease patch.md'))?.includes('[[Borrowed jobs]]'));
+	await until('a new name is not kept', async () => (await kept()).notes?.some((n) => n.path === 'Sample project/Architecture/Borrowed jobs.md'));
+	await until('links do not follow the new name', async () => (await text(`${SAMPLE}Reviews/Lease patch.md`))?.includes('[[Borrowed jobs]]'));
 	await shot('renamed');
 	await page.keyboard.press('Delete');
 	await rest();
 	await page.keyboard.press('Enter');
-	await until('a note cannot be deleted', async () => !(await kept()).notes?.some((n) => n.path === 'Architecture/Borrowed jobs.md'));
+	await until('a note cannot be deleted', async () => !(await kept()).notes?.some((n) => n.path === 'Sample project/Architecture/Borrowed jobs.md'));
 
 	// Leaving at once must not lose the last letters.
-	await jump('Home');
+	await jump('2026-12-16');
 	await page.mouse.click(700, 420);
 	await page.keyboard.press('Control+End');
 	await page.keyboard.type(' last words');
 	await open();
-	check((await title()).startsWith('Home'), `the demo does not open where the visitor left: ${await title()}`);
-	check((await text('Home.md'))?.includes('last words'), 'the last letters are lost on leaving');
+	check((await title()).startsWith('2026-12-16'), `the demo does not open where the visitor left: ${await title()}`);
+	check((await text(`${SAMPLE}Daily/2026-12-16.md`))?.includes('last words'), 'the last letters are lost on leaving');
 
 	// Starting again.
 	await press('Reset');

@@ -148,9 +148,12 @@ export class Stage {
 		scene.draw(0);
 		let [at, last, asked, plays] = [held === null ? 0 : clamp(Number(held)), 0, 0, false];
 		const { root, ink } = this;
+		let late = 0;
 		const frame = (ms: number) => {
 			asked = 0;
 			if (!plays || root.dataset.plays === undefined) return;
+			// Where pictures take this long there is no film to see: then only its end counts.
+			if (last && ms - last > 250 && ++late > 2) at = 1;
 			const seconds = last ? Math.min((ms - last) / 1000, 0.1) : 0;
 			last = ms;
 			ink.clock += seconds;
@@ -172,7 +175,7 @@ export class Stage {
 			([{ isIntersecting, intersectionRatio, intersectionRect, boundingClientRect }]) => {
 				if (held !== null) return;
 				if (!isIntersecting) {
-					[plays, at, last] = [false, 0, 0];
+					[plays, at, last, late] = [false, 0, 0, 0];
 					if (playing === this) playing = null;
 					scene.draw(0);
 				} else if (!plays && (intersectionRatio >= 0.55 || intersectionRect.height >= innerHeight * 0.6 || (isLast && boundingClientRect.top < 0 && intersectionRatio >= 0.2))) {
@@ -192,10 +195,29 @@ export class Stage {
 	}
 }
 
-/** Scenes get ready one after the other, and never while something plays. */
-let before = Promise.resolve();
 const quiet = async () => {
 	while (playing || (document.documentElement.dataset.film === 'playing' && scrollY < 40)) await new Promise((on) => setTimeout(on, 100));
+};
+
+/** Scenes get ready one after the other, the nearest one first, and never while something plays. */
+const waiting: { root: HTMLElement; start: (root: HTMLElement) => Promise<void> }[] = [];
+let busy = false;
+const far = ({ root }: { root: HTMLElement }) => {
+	const r = root.getBoundingClientRect();
+	return Math.abs(r.top + r.height / 2 - innerHeight / 2);
+};
+const work = async () => {
+	if (busy) return;
+	busy = true;
+	while (waiting.length) {
+		await quiet();
+		const { root, start } = waiting.sort((a, b) => far(b) - far(a)).pop()!;
+		await start(root).catch((why) => {
+			delete root.dataset.plays;
+			console.warn('The scene cannot play:', why);
+		});
+	}
+	busy = false;
 };
 
 /** Gets a scene ready shortly before it is seen. Whatever fails, the still version stays. */
@@ -208,13 +230,9 @@ export function prepare(name: string, start: (root: HTMLElement) => Promise<void
 		([entry]) => {
 			if (!entry.isIntersecting) return;
 			near.disconnect();
-			before = before
-				.then(quiet)
-				.then(() => start(root))
-				.catch((why) => {
-					delete root.dataset.plays;
-					console.warn('The scene cannot play:', why);
-				});
+			waiting.push({ root, start });
+			// First all that came into reach together, so that the nearest of them can be chosen.
+			setTimeout(work);
 		},
 		{ rootMargin: '250%' },
 	);

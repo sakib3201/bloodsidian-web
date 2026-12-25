@@ -1,6 +1,6 @@
 ---
-// The scroll scene about size, against Obsidian. The numbers are measured by tools/size.sh and stand in src/film/weight.ts. Block
-// and drop have areas in the same proportion as the numbers: the block's side is 1, so the drop is as wide as 2√(part/π).
+// The scroll scene about size, against Obsidian. The numbers are measured by tools/size.sh and stand in src/film/weight.ts. Both
+// stones are squares with areas in the same proportion as the numbers. Obsidian's purple is #6c31e3, from its icon.
 import { DISK, MEMORY } from '../film/weight';
 import Scene from './Scene.astro';
 
@@ -8,11 +8,11 @@ const pairs = [
 	['Memory, with 1,001 notes', MEMORY],
 	['Space on disk', DISK],
 ] as const;
-const wide = ([ours, theirs]: readonly [number, number]) => 2 * Math.sqrt(ours / theirs / Math.PI);
+const wide = ([ours, theirs]: readonly [number, number]) => Math.sqrt(ours / theirs);
 const times = Math.floor(MEMORY[1] / MEMORY[0]);
 ---
 
-<Scene name="weight" title="A drop, not a rock." text={`The same notes, open in both apps. Obsidian holds about ${times} times as much memory.`}>
+<Scene name="weight" title="Light as a pebble." text={`The same notes, open in both apps. Obsidian holds about ${times} times as much memory.`}>
 	<div class="scales">
 		{
 			pairs.map(([what, both]) => (
@@ -30,7 +30,7 @@ const times = Math.floor(MEMORY[1] / MEMORY[0]);
 						</div>
 						<div>
 							<dt>
-								<span class="shape drop" data-drop />
+								<span class="shape pebble" data-pebble />
 								Bloodsidian
 							</dt>
 							<dd class="value" data-value={both[0]}>
@@ -103,14 +103,12 @@ const times = Math.floor(MEMORY[1] / MEMORY[0]);
 		width: var(--side);
 		aspect-ratio: 1;
 		border-radius: 4px;
-		background: #1c2233;
-		box-shadow: inset 0 0 0 1px #4a5f9c;
+		background: linear-gradient(118deg, #8a5cf0 0 34%, #6c31e3 34% 67%, #5323b8 67%);
 	}
-	.drop {
+	.pebble {
 		width: calc(var(--side) * var(--part));
-		border-radius: 50%;
-		background: var(--blue);
-		box-shadow: none;
+		background: linear-gradient(62deg, transparent 47%, var(--blue) 47% 50%, transparent 50%), linear-gradient(140deg, transparent 60%, var(--blue) 60% 63%, transparent 63%), #12151f;
+		box-shadow: inset 0 0 0 1.5px var(--blue);
 	}
 	:global([data-plays]) .shape {
 		background: none;
@@ -121,7 +119,7 @@ const times = Math.floor(MEMORY[1] / MEMORY[0]);
 	}
 	@media (max-width: 47.99rem) {
 		.scales {
-			--side: clamp(4.75rem, min(34vw, 13svh), 9rem);
+			--side: clamp(3.75rem, min(34vw, 10svh), 9rem);
 			grid-template-columns: 1fr;
 			gap: 1rem;
 		}

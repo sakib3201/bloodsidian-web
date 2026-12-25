@@ -8,7 +8,6 @@ html {
 	color: var(--text);
 	font: 400 1.1875rem/1.58 var(--font);
 	-webkit-text-size-adjust: 100%;
-	scrollbar-color: var(--strong-rule) var(--ground);
 	accent-color: var(--blue);
 }
 body {

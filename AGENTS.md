@@ -20,9 +20,12 @@
 - **The last scene** draws liquid behind a normal link. The link and its words must work without it.
 - **When notes in `notes/` change,** run `tools/app-shots.sh` and measure the places in `src/film/{diagram,code,graph}.ts` again.
 - **Numbers about size and memory** come only from `tools/size.sh` (about 7 minutes: `tools/size.sh 60 3`) and stand in `src/film/weight.ts`.
-  It runs Obsidian with an empty profile on a hidden screen. Block and drop are drawn in the measured proportion.
+  It runs Obsidian with an empty profile on a hidden screen. Both stones are drawn in the measured proportion.
 - **Links into the demo:** `/demo/?note=NAME` opens a note, `/demo/?show=graph` the graph. The pictures on the homepage use them.
-  `tools/demo.mjs` clicks at fixed places in `demo/notes/Start here.md`: change both together.
+  `tools/demo.mjs` clicks at fixed places in the tour's links note and in `Deploy`: change both together.
+- **Demo notes** are only in `demo/notes/`: `Start here` shows most features, `Feature tour/` one each, `Sample project/` daily use.
+  `notes/` is for the pictures of the homepage. Look at every note you change with `/demo/?note=NAME`.
+- **Header:** `src/film/vein.ts` draws the crack and the blood in it, for the homepage and the demo.
 - **Numbers about speed** come only from `tools/speed.sh`. Say what was measured and on which computer.
 - **Colours and fonts** come from `src/styles/tokens.css`, which repeats the app's values.
 - **Only true statements** about the app: check them in `../bloodsidian/README.md`.

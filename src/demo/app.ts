@@ -95,7 +95,7 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	const widths = painter.widths();
 	give('set_width', new Uint8Array(widths.buffer));
 	const zone = -new Date().getTimezoneOffset() * 60;
-	const vault: Vault = { notes: before.notes ?? examples.notes, folders: before.folders ?? [], open: examples.open, ...(before.saved ? { saved: before.saved } : {}) };
+	const vault: Vault = { notes: before.notes ?? examples.notes, folders: before.folders ?? [], open: examples.open, saved: before.saved ?? examples.saved };
 	// Pictures on the homepage lead to one note, or to the graph.
 	const wish = new URLSearchParams(location.search);
 	const wished = wish.get('note') && vault.notes.find((n) => n.path.endsWith(`/${wish.get('note')}.md`) || n.path === `${wish.get('note')}.md`)?.path;
@@ -111,7 +111,7 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	const zero = BigInt(Math.round(performance.timeOrigin)) * 1_000_000n;
 	if (!give('open_vault', write.encode(JSON.stringify(vault)), zero, BigInt(zone))) {
 		// What was kept cannot be read. The examples can.
-		if (!give('open_vault', write.encode(JSON.stringify({ notes: examples.notes, folders: [], open: examples.open })), zero, BigInt(zone))) throw Error('The notes cannot be opened');
+		if (!give('open_vault', write.encode(JSON.stringify({ notes: examples.notes, folders: [], open: examples.open, saved: examples.saved })), zero, BigInt(zone))) throw Error('The notes cannot be opened');
 		changed = false;
 	}
 

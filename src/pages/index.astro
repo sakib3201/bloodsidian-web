@@ -1,4 +1,5 @@
 ---
+import Bar from '../components/Bar.astro';
 import CodeExplains from '../components/CodeExplains.astro';
 import Ending from '../components/Ending.astro';
 import Foot from '../components/Foot.astro';
@@ -11,7 +12,8 @@ import Page from '../layouts/Page.astro';
 ---
 
 <Page title="Bloodsidian: blue-blooded knowledge base" description="A fast, native note app for developers on Linux. It opens your Obsidian vault as it is, and draws diagrams, charts and code changes. Try it in your browser.">
-	<main>
+	<Bar />
+	<main id="top">
 		<Opening />
 		<TextToPicture />
 		<CodeExplains />

@@ -2,12 +2,13 @@
 // The demo: the app itself, as large as the window, under a thin bar for what a page has to add.
 import { Image } from 'astro:assets';
 import shot from '../../assets/note-high.webp';
+import '../../styles/vein.css';
 import Page from '../../layouts/Page.astro';
 ---
 
-<Page title="Bloodsidian in your browser" description="Try Bloodsidian without installing anything: read, write, rename and search in 27 example notes.">
+<Page title="Bloodsidian in your browser" description="Try Bloodsidian without installing anything: move sliders, play diagrams, read code changes and write in example notes.">
 	<div class="demo" data-demo>
-		<header>
+		<header data-vein>
 			<a class="name" href="/">Bloodsidian</a>
 			<div class="acts" role="toolbar" aria-label="Demo">
 				<button type="button" data-press="note" disabled>New note</button>
@@ -47,6 +48,7 @@ import Page from '../../layouts/Page.astro';
 
 <script>
 	import { openApp, type PRESS } from '../../demo/app';
+	import { vein } from '../../film/vein';
 
 	const one = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-${name}]`)!;
 	const [note, wait, other, ask] = [one('note'), one('wait'), one('other'), one<HTMLDialogElement>('ask')];
@@ -54,6 +56,14 @@ import Page from '../../layouts/Page.astro';
 	/** Too small for the app's window. Phones follow later. */
 	const small = matchMedia('(max-width: 719px), (max-height: 419px)');
 
+	// Blood runs along the edge of the bar to whatever the pointer or the keyboard is on.
+	const bar = document.querySelector<HTMLElement>('header[data-vein]')!;
+	let on: HTMLElement | null = null;
+	const { ask: flow, middle } = vein(bar, () => (on ? middle(on) : 0));
+	for (const link of bar.querySelectorAll<HTMLElement>('a, button')) {
+		link.addEventListener('pointerenter', () => ((on = link), flow()));
+		link.addEventListener('pointerleave', () => ((on = null), flow()));
+	}
 	const refuse = (title?: string, why?: string, again = false) => {
 		one('reload').hidden = !again;
 		if (title) one('title').textContent = title;
@@ -123,7 +133,8 @@ import Page from '../../layouts/Page.astro';
 		gap: 1rem;
 		min-height: 2.75rem;
 		padding: 0 0.75rem 0 1rem;
-		border-bottom: 1px solid var(--rule);
+		position: relative;
+		z-index: 1;
 	}
 	.name {
 		color: var(--text);

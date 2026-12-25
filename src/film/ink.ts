@@ -36,7 +36,7 @@ void main() {
 	float h = max(1.0 - d * d, 0.0);
 	color = vec4(h * h * h);
 }`;
-const NAMES = ['size', 'density', 'unit', 'shown', 'clock', 'boxes', 'states', 'field', 'crack', 'quiet', 'grain'] as const;
+const NAMES = ['size', 'density', 'unit', 'shown', 'clock', 'boxes', 'states', 'field', 'crack', 'quiet', 'grain', 'gems'] as const;
 /** The field is soft, so it needs fewer pixels than the picture. */
 const FIELD = 0.75;
 
@@ -60,6 +60,8 @@ export class Ink {
 	quiet = 1;
 	/** So many of the first drops are pieces of long lines. They join without getting thicker where they meet. */
 	joined = 0;
+	/** 1 for a box that is a stone in Obsidian's purple, -1 for a small stone of our own that glows more. */
+	gems = new Float32Array(6);
 	/** How large the pieces of the stone are. */
 	grain = 34;
 
@@ -156,6 +158,7 @@ export class Ink {
 		gl.uniform4fv(at.crack, this.crack);
 		gl.uniform1f(at.quiet, this.quiet);
 		gl.uniform1f(at.grain, this.grain);
+		gl.uniform1fv(at.gems, this.gems);
 		gl.uniform4fv(at.boxes, boxes);
 		gl.uniform3fv(at.states, states);
 		gl.uniform1i(at.field, 0);

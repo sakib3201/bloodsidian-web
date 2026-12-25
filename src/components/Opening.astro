@@ -23,9 +23,6 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 		</picture>
 	</div>
 	<canvas aria-hidden="true"></canvas>
-	<header>
-		<nav aria-label="Main"><a href="/demo/">Try it in your browser</a><a href="/docs/">Documentation</a></nav>
-	</header>
 	<div class="stand" data-stand>
 		<h1 data-word aria-label="Bloodsidian"><span data-part>Blood</span><span data-part>sidian</span></h1>
 	</div>
@@ -124,26 +121,6 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 	:global([data-film='playing']) canvas,
 	:global([data-film='over']) canvas {
 		visibility: visible;
-	}
-	header {
-		position: relative;
-		z-index: 1;
-		display: flex;
-		justify-content: flex-end;
-		align-items: center;
-		padding: 0.75rem clamp(1.25rem, 4vw, 3rem);
-		font-size: 1rem;
-	}
-	header a {
-		padding: 0.6rem 0;
-		color: var(--text);
-		text-decoration: none;
-	}
-	header a + a {
-		margin-left: clamp(1.25rem, 3vw, 2.25rem);
-	}
-	header a:hover {
-		color: var(--link);
 	}
 	/* Its lower edge is the waterline. What is below it is still in the liquid. */
 	.stand {

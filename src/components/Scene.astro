@@ -11,7 +11,7 @@ interface Props {
 const { name, title, text, says } = Astro.props;
 ---
 
-<section class="scene" data-scene={name}>
+<section class="scene" id={name} data-scene={name}>
 	<div class="stage">
 		<div class="words">
 			<h2>{title}</h2>
@@ -32,7 +32,7 @@ const { name, title, text, says } = Astro.props;
 		gap: clamp(1.25rem, 4svh, 3rem);
 		max-width: 80rem;
 		margin: 0 auto;
-		padding: clamp(2rem, 9svh, 5.5rem) clamp(1.25rem, 5vw, 4.5rem) clamp(1.25rem, 5svh, 3rem);
+		padding: clamp(4.5rem, 11svh, 6.5rem) clamp(1.25rem, 5vw, 4.5rem) clamp(1.25rem, 5svh, 3rem);
 	}
 	.words {
 		position: relative;

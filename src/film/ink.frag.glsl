@@ -10,12 +10,14 @@ uniform float shown;
 uniform vec4 boxes[6];      // middle, and half the size
 uniform vec3 states[6];     // how full of liquid, how far turned to stone, and how round the corners are
 uniform vec4 crack;         // where it begins, how jagged, how far that reaches
+uniform float gems[6];       // 1 for a stone in Obsidian's purple, 0 for our own, -1 for a small one of ours
 uniform float quiet;
 uniform float grain;        // how large the pieces of the stone are
 uniform sampler2D field;
 out vec4 color;
 
 const float LEVEL = 0.66;
+const vec3 PURPLE = vec3(0.150, 0.031, 0.767);     // #6c31e3, from Obsidian's icon
 
 // The same line as `jag` in code.ts.
 float jag(float x) {
@@ -54,7 +56,10 @@ vec3 liquid(vec2 p, vec3 n) {
 	return c + studio(reflect(d, n)) * vec3(0.66, 0.80, 1.0) * (0.09 + 0.95 * pow(1.0 - facing, 5.0));
 }
 
-vec3 stone(vec2 p, float inside, vec2 out_, float run) {
+vec3 stone(vec2 p, float inside, vec2 out_, float run, float gem) {
+	float grain = grain * mix(1.0, 3.1, max(gem, 0.0));
+	// Alone and small it glows more.
+	if (gem < 0.0) run = max(run, 0.42);
 	mat2 lean = mat2(1.05, -0.62, 0.34, 0.74);
 	vec2 at = lean * p / (grain * unit), home = floor(at), middle, own;
 	float first = 9.0, gap = 9.0;
@@ -70,6 +75,13 @@ vec3 stone(vec2 p, float inside, vec2 out_, float run) {
 	float edge = smoothstep(7.0 * unit, 5.0 * unit, inside);
 	vec3 n = normalize(vec3((any - 0.5) * 0.8 + out_ * edge * 1.1, 1.0));
 	float lit = clamp(dot(n, normalize(vec3(-0.75, 0.62, 0.35))), 0.0, 1.0);
+	if (gem > 0.5) {
+		// Full of colour, with flat faces that catch the light and thin bright edges, as in the icon.
+		vec3 g = PURPLE * (0.38 + 0.85 * any.x + 0.5 * dot(middle, any - 0.5)) + vec3(0.62, 0.50, 1.0) * (0.22 * any.y * any.y + 0.10 * lit * lit);
+		g += vec3(0.60, 0.45, 1.0) * 0.30 * smoothstep(0.016, 0.0, gap);
+		g += vec3(0.75, 0.62, 1.0) * 0.55 * smoothstep(2.2 * unit, 0.3 * unit, inside) * (0.3 + lit);
+		return g + PURPLE * 0.5 * run * exp(-gap * 7.0);
+	}
 	// The middle stays dark, because there a word is written.
 	vec3 c = vec3(0.0035, 0.0040, 0.0065) + vec3(0.030, 0.038, 0.065) * lit * lit * (0.3 + edge);
 	c += vec3(0.50, 0.60, 0.80) * smoothstep(0.84, 0.95, lit) * edge * 0.6;
@@ -83,12 +95,21 @@ vec3 stone(vec2 p, float inside, vec2 out_, float run) {
 void main() {
 	vec2 p = vec2(gl_FragCoord.x, size.y * density - gl_FragCoord.y) / density;
 	float h = hill(p);
+	// Whose liquid this is: that of the nearest box.
+	float near = 1e5, gem = 0.0;
+	for (int i = 0; i < 6; i++) {
+		if (states[i].x <= 0.0) continue;
+		float d = boxDistance(p, i);
+		if (d < near) { near = d; gem = max(gems[i], 0.0); }
+	}
+	// A falling drop is always our blood.
+	gem *= 1.0 - smoothstep(0.0, 0.05, drops(p));
 	float slope = max(length(vec2(dFdx(h), dFdy(h))), 1e-4);
 	float cover = smoothstep(-0.7, 0.7, (h - LEVEL) / slope) * shown;
 	if (cover <= 0.0) {
 		// A weak glow around the liquid.
 		float glow = h * h * 0.10 * shown;
-		color = vec4(vec3(0.10, 0.22, 0.85) * glow, 0.0);
+		color = vec4(mix(vec3(0.10, 0.22, 0.85), vec3(0.42, 0.19, 0.89), gem) * glow, 0.0);
 		return;
 	}
 	float e = 1.6 * unit;
@@ -96,6 +117,7 @@ void main() {
 	vec3 n = normalize(vec3(-up.x, up.y, 0.070 / unit));
 	float run = lightning(vec2(p.x, -p.y) / (150.0 * unit), length(p - size * vec2(0.0, 0.5)) / (150.0 * unit));
 	vec3 c = liquid(p, n) + vec3(0.12, 0.26, 1.0) * run * 0.35;
+	c = mix(c, vec3(c.r * 0.9 + c.b * 0.19, c.g * 0.4, c.b * 0.85), gem);
 	// What is still liquid lies on the stone.
 	float wet = smoothstep(LEVEL - 0.12, LEVEL + 0.04, drops(p));
 	vec3 over = vec3(0.0);
@@ -115,7 +137,7 @@ void main() {
 		float hard = smoothstep(0.0, 0.25, states[i].y * 1.25 + d / (min(boxes[i].z, boxes[i].w) * 1.0) * (1.0 - states[i].y) * -1.0 - 1.0 + states[i].y);
 		// The pattern belongs to the box and moves with it.
 		vec2 own = p - boxes[i].xy + boxes[i].zw + float(i) * 97.0 * unit;
-		c = mix(c, mix(stone(own, -d, out_, run), over, wet), hard * smoothstep(1.0, -0.5, d));
+		c = mix(c, mix(stone(own, -d, out_, run, gems[i]), over, wet), hard * smoothstep(1.0, -0.5, d));
 	}
 	c = c / (1.0 + max(c - 0.75, 0.0));
 	c = mix(12.92 * c, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
