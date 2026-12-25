@@ -28,7 +28,7 @@ export async function playOpening(root: HTMLElement) {
 
 	const liquid = new Liquid(canvas);
 	const { fontFamily } = getComputedStyle(word);
-	const [motion] = await Promise.all([loadMotion('/film.wasm'), document.fonts.load(`${WEIGHT} 100px ${fontFamily}`, 'Blodsian')]);
+	const [motion] = await Promise.all([loadMotion(), document.fonts.load(`${WEIGHT} 100px ${fontFamily}`, 'Blodsian')]);
 
 	let [width, height, scale, top, waterline] = [0, 0, 1, 0, 0];
 	/** The size of a letter, in units. */

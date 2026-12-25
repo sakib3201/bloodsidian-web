@@ -91,3 +91,13 @@ test "the cracks of the floor repeat without a seam" {
     // Cracks are there, and are thin.
     assert thin > 300 && thin < 2500
 }
+
+test "a letter starts where it was written and ends exactly at its place" {
+    let (from, to) = ((10.0f32, 20.0f32), (300.0f32, 80.0f32))
+    let a = ink(0.2, 0.2, from, to, 0.2)
+    assert a.x == 10.0 && a.y == 20.0 && a.hot == 0.0
+    let b = ink(0.2 + WAY, 0.2, from, to, 0.2)
+    assert (b.x - 300.0).abs() < 0.01 && (b.y - 80.0).abs() < 0.01 && b.hot < 0.001
+    let half = ink(0.2 + WAY * 0.5, 0.2, from, to, 0.2)
+    assert half.hot > 0.9 && half.x > 20.0 && half.x < 290.0
+}

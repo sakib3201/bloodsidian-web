@@ -15,6 +15,7 @@ interface Exports {
 	film_hand(film: bigint, x: number, y: number, vx: number, vy: number, weight: number): number;
 	film_sheet(film: bigint, at: number, length: number): number;
 	film_cracks(size: number, at: number, length: number): number;
+	film_ink(p: number, from: number, fromLength: number, to: number, toLength: number): number;
 	film_shape(ink: number, inkLength: number, width: number, height: number, soft: number, at: number, length: number): number;
 }
 
@@ -61,12 +62,37 @@ export interface Motion {
 	shape(ink: Uint8Array, width: number, height: number, soft: number): Float32Array;
 }
 
-export async function loadMotion(url: string): Promise<Motion> {
-	const answer = await fetch(url);
-	if (!answer.ok) throw new Error(`the film's motion could not be loaded: ${answer.status}`);
-	const { instance } = await WebAssembly.instantiate(await answer.arrayBuffer(), {});
-	const blood = instance.exports as unknown as Exports;
-	blood.__wasm_call_ctors();
+let loading: Promise<Exports> | undefined;
+/** All scenes use the same program. */
+const load = () =>
+	(loading ??= (async () => {
+		const answer = await fetch('/film.wasm');
+		if (!answer.ok) throw new Error(`the film's motion could not be loaded: ${answer.status}`);
+		const { instance } = await WebAssembly.instantiate(await answer.arrayBuffer(), {});
+		const blood = instance.exports as unknown as Exports;
+		blood.__wasm_call_ctors();
+		return blood;
+	})());
+
+/** Moves melted letters. For each, six numbers go in: from x and y, to x and y, when it starts, and how its way bends. Five
+ * come out: x and y, x and y a moment before, and how liquid it is. */
+export async function loadInk() {
+	const blood = await load();
+	let [from, to, size] = [0, 0, 0];
+	return (p: number, letters: Float32Array) => {
+		const n = letters.length / 6;
+		if (size !== n) {
+			if (size) blood.blood_free(from, size * 24), blood.blood_free(to, size * 20);
+			[from, to, size] = [blood.blood_alloc(n * 24, 4), blood.blood_alloc(n * 20, 4), n];
+		}
+		new Float32Array(blood.memory.buffer, from, n * 6).set(letters);
+		if (!blood.film_ink(p, from, n * 6, to, n * 5)) throw new Error('the letters stopped');
+		return new Float32Array(blood.memory.buffer, to, n * 5);
+	};
+}
+
+export async function loadMotion(): Promise<Motion> {
+	const blood = await load();
 	const film = blood.film_open();
 	const values = blood.blood_alloc(68, 4);
 	const cells = COLS * ROWS * 4;

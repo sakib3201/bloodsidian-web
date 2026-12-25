@@ -1,0 +1,107 @@
+---
+// The fourth scroll scene: how long the app needs for things, against one frame of a screen. The numbers are measured by
+// tools/speed.sh and stand in src/film/speed.ts.
+import { FRAME, MEASURED } from '../film/speed';
+import Scene from './Scene.astro';
+---
+
+<Scene name="speed" title="Done before the next frame." text="Your screen shows a new picture every 16.7 milliseconds. This is one of them, in slow motion.">
+	<div class="race">
+		<dl>
+			{
+				MEASURED.map(([what, ms]) => (
+					<div class="row" data-ms={ms}>
+						<dt>{what}</dt>
+						<dd>
+							<span class="value" data-value>
+								{ms} ms
+							</span>
+							<span class="track" data-track style={`--part: ${ms / FRAME}`} />
+						</dd>
+					</div>
+				))
+			}
+		</dl>
+		<p class="end"><span>One frame, {FRAME} ms</span></p>
+		<p class="how">
+			Typical times with 1,001 notes, on a laptop with a Core i7-8565U: half of all tries were at least this fast. The slowest note took 28 ms, the slowest letter 22 ms. The time of the graphics chip is not in
+			them. With every note ready to be searched, the app held 40 MB of its own.
+		</p>
+	</div>
+</Scene>
+
+<script>
+	import { playSpeed } from '../film/speed';
+	import { prepare } from '../film/stage';
+	prepare('speed', playSpeed);
+</script>
+
+<style>
+	.race {
+		width: 100%;
+		max-width: 62rem;
+		align-self: center;
+	}
+	dl {
+		display: grid;
+		gap: clamp(0.9rem, 2.6svh, 1.6rem);
+		margin: 0;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: baseline;
+		gap: 0.35rem 1rem;
+		font-size: clamp(1rem, 0.95rem + 0.25vw, 1.1875rem);
+		line-height: 1.3;
+	}
+	dd {
+		display: contents;
+	}
+	.value {
+		font-weight: 650;
+		font-variant-numeric: tabular-nums;
+	}
+	.track {
+		grid-column: 1 / -1;
+		height: 1.9rem;
+		border-radius: 3px;
+		background: linear-gradient(var(--blue) 0 0) 0 / calc(var(--part) * 100%) 100% no-repeat var(--panel);
+	}
+	:global([data-plays]) .track {
+		background: none;
+	}
+	.end {
+		margin: 1.1rem 0 0;
+		color: var(--muted);
+		font-size: 0.9375rem;
+		text-align: right;
+	}
+	.how {
+		max-width: 46rem;
+		margin: clamp(1rem, 3svh, 2rem) auto 0;
+		color: var(--muted);
+		font-size: 0.875rem;
+		line-height: 1.5;
+		text-align: center;
+		text-wrap: pretty;
+	}
+	@media (min-width: 48rem) {
+		.row {
+			grid-template-columns: 12rem 1fr 4.5rem;
+			align-items: center;
+		}
+		.track {
+			grid-column: 2;
+			grid-row: 1;
+			height: 2.6rem;
+		}
+		.value {
+			grid-column: 3;
+			text-align: right;
+		}
+		.end {
+			margin-right: 5.5rem;
+		}
+	}
+</style>

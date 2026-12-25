@@ -1,10 +1,18 @@
 ---
+import CodeExplains from '../components/CodeExplains.astro';
+import NotesConnect from '../components/NotesConnect.astro';
 import Opening from '../components/Opening.astro';
+import Speed from '../components/Speed.astro';
+import TextToPicture from '../components/TextToPicture.astro';
 import Page from '../layouts/Page.astro';
 ---
 
 <Page title="Bloodsidian: blue-blooded knowledge base" description="A light, native note app for developers. It opens the Markdown notes you already have.">
 	<main>
 		<Opening />
+		<TextToPicture />
+		<CodeExplains />
+		<NotesConnect />
+		<Speed />
 	</main>
 </Page>

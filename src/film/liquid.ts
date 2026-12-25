@@ -1,7 +1,9 @@
 // Draws a moment of the film with WebGL.
-import source from './liquid.frag.glsl?raw';
+import light from './light.glsl?raw';
+import picture from './liquid.frag.glsl?raw';
 import { COLS, LANDS, ROWS, type Moment } from './motion';
 
+const source = picture.replace('//LIGHT', light);
 const CORNERS = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`;
 const NAMES = ['size', 'scale', 'waterline', 'camera', 'drop', 'thread', 'flood', 'seconds', 'clock', 'crown', 'beads', 'box', 'split', 'body', 'hand', 'turn', 'care', 'touches', 'cracks', 'shape', 'sheet'] as const;
