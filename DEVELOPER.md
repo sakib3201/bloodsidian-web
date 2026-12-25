@@ -1,0 +1,194 @@
+# Developer guide
+
+How the Bloodsidian website is built, changed and shipped.
+
+> **New here?** The [README](README.md) says what the site is, how to run it and how it is hosted. This guide goes deeper: how the pieces fit, how to regenerate the assets that are committed, and what to check before finishing.
+
+## How the pieces fit
+
+The site is a static [Astro](https://astro.build) build with three surfaces. Nothing runs on a server after the build.
+
+| Surface | URL | What makes it |
+|:--|:--|:--|
+| **Homepage** | `/` | Astro components in `src/components/`, composed by `src/pages/index.astro`. The film's JavaScript lives in `src/film/`; its heavy drawing is [Blood](https://blood-lang.org) compiled to `public/film.wasm`. |
+| **Demo** | `/demo/` | The real Bloodsidian app from [`../bloodsidian/web/`](../bloodsidian/web), compiled to `public/demo/app.wasm` and its blood scripts. `src/demo/` is the page around it: keyboard and pointer input, drawing, and browser storage. |
+| **Documentation** | `/docs/` | Astro Starlight, from Markdown in `src/content/docs/docs/`. |
+
+A few things follow from that shape:
+
+- **The site builds without Blood.** `public/film.wasm`, `public/demo/`, `src/demo/blood/` and the screenshots in `src/assets/` are generated, and they are committed on purpose. You only need the Blood toolchain, the sibling `bloodsidian` checkout or ImageMagick to rebuild those parts.
+- **The homepage degrades cleanly.** Its words are real text in the page, and each scene has a still picture. Without motion, JavaScript or WebAssembly it is a readable page with the same words. The film follows scrolling in both directions and never takes scrolling over.
+- **The demo is the app, not a copy of it.** Fix or change behaviour in `../bloodsidian/web/` and rebuild; never edit the generated files in `src/demo/blood/`. What a visitor writes is kept in their own browser (`src/demo/keep.ts`), never sent or logged, and small screens get a message instead of loading the app.
+- **The numbers are measured.** Speed figures come from `tools/speed.sh` and size and memory figures from `tools/size.sh`. They live in `src/film/speed.ts` and `src/film/weight.ts`, and the scenes read them from there.
+
+## Repository map
+
+```text
+bloodsidian-web/
+├── src/
+│   ├── pages/               /, /demo/, /demo/notes.json, and pages of their own
+│   ├── components/          homepage scenes, header, footer, opening
+│   ├── layouts/             shared page shell
+│   ├── film/                film runtime, scroll scenes, scene clock, measured numbers
+│   ├── demo/                demo page logic; blood/ is generated from the app
+│   ├── content/docs/docs/   documentation pages (Starlight)
+│   ├── styles/              tokens.css and page styles
+│   └── assets/              generated app pictures used by the film
+├── film/                    Blood source for public/film.wasm
+├── demo/                    demo builder, font subsetting, example notes
+├── notes/                   made-up sample vault for homepage pictures
+├── public/                  committed static outputs: film.wasm, demo/, fonts, favicon
+├── tools/                   checks, screenshot tools, measurement scripts
+├── astro.config.mjs         Astro, Starlight and the docs sidebar
+├── wrangler.jsonc           Cloudflare static assets deploy config
+└── package.json             scripts and dependencies
+```
+
+## Requirements
+
+| Requirement | Needed for | Notes |
+|:--|:--|:--|
+| Node.js 22.23.4 or newer, npm | Everything | The version is pinned in `package.json` (`engines`). |
+| Playwright browsers | `npm run check`, screenshot tools | Install once with `npx playwright install chromium firefox`. |
+| Sibling [`bloodsidian`](https://github.com/sakib3201/bloodsidian) checkout, built | Rebuilding the demo or app screenshots; measurements | Expected at `../bloodsidian`. `demo/build.sh` accepts `BLOODSIDIAN=/path/to/bloodsidian`. The scripts expect its built `bin/bloodsidian`. |
+| Blood toolchain (`blood`, `clang`, `wasm-ld`) | Rebuilding `public/film.wasm` or the demo's `app.wasm` | `film/build.sh` looks in `~/.local/blood-llvm/bin` (override with `BLOOD_LLVM`). `demo/build.sh` calls the app's `web/build.sh`, which needs `blood` on `PATH` and the same LLVM tools (`BLOOD_WASM_CC`, `BLOOD_WASM_LD`). |
+| ImageMagick 7 (`magick`) | `tools/app-shots.sh` | |
+| Linux, Flathub Obsidian, `flatpak`, `kwin_wayland` | `tools/size.sh` | Runs both apps on a hidden Wayland screen. |
+
+## Getting started
+
+```sh
+npm install
+npx playwright install chromium firefox   # once
+npm run dev                               # http://localhost:4321
+```
+
+| Command | What it does |
+|:--|:--|
+| `npm run dev` | Start Astro's development server. Pages are at `/`, `/demo/` and `/docs/`. |
+| `npm run build` | Run `astro check` for types, then `astro build` into `dist/`. |
+| `npm run preview` | Serve the built site locally. |
+| `npm run check` | Type-check, build, check every page off screen at three widths, then use the demo as a visitor would in Chromium and Firefox. Screenshots go to `.shots/`. |
+
+## Common workflows
+
+### Change the homepage or the film
+
+- The page is put together in `src/pages/index.astro`; the pieces are in `src/components/`. Shared behaviour for the scroll scenes is in `src/film/stage.ts` (the clock and the step into the app picture) and `ink.ts` (liquid and stone). The header crack and its blood are drawn by `src/film/vein.ts`.
+- Colours and sizes come from `src/styles/tokens.css`, which repeats the app's values from `lib/theme` in the app repository. Change the app first, then copy the values here.
+- When the name's font, `WEIGHT` or `LINE` change, change them in `src/components/Opening.astro` and `src/film/opening.ts` together.
+- Each scroll scene plays by itself for two seconds when it comes into view and then rests. Its words must stay real text in the page, and its still picture must stand on its own without motion or WebAssembly.
+- To look at one moment in a browser: `/?at=2.4` holds the opening film at 2.4 seconds; `/?scene=0.4` holds the scroll scenes at 0.4.
+- To photograph moments, build and serve the site on port 4321 (`npm run build && npm run preview`), then run:
+
+  ```sh
+  node tools/film-shots.mjs                              # opening film -> .shots/film-*.png
+  node tools/scene-shots.mjs 0,0.4,1 code,veins          # scroll scenes -> .shots/NAME-{wide,phone}-*.png
+  ```
+
+  Set `PORT` if the site is served elsewhere.
+
+### Rebuild the demo
+
+The demo is the app from the sibling repository, compiled for the browser.
+
+1. Make the change in `../bloodsidian` (the browser side is `web/`). Test it there first.
+2. From this repository's root, run `./demo/build.sh` (or `BLOODSIDIAN=/path/to/bloodsidian ./demo/build.sh`). It runs the app's `web/build.sh`, copies `app.wasm` into `public/demo/`, copies Blood's JavaScript and `BLOOD-LICENSE.txt` into `src/demo/blood/`, and makes small fonts with `demo/fonts.mjs` into `public/demo/fonts/`.
+3. Run `node tools/demo.mjs` (or `npm run check`) and look at `.shots/demo-*`.
+
+Rules for the demo:
+
+- **Never edit `src/demo/blood/`** and do not hand-edit `public/demo/`. They are generated from the app.
+- The page around the app is `src/pages/demo/index.astro`; `src/demo/app.ts` opens the app and carries input, buttons and browser errands; `src/demo/paint.ts` draws its frames; `src/demo/keep.ts` stores a visitor's changes in `localStorage` under `bloodsidian-demo` and nothing is sent anywhere.
+- The example notes are only in `demo/notes/`. `src/pages/demo/notes.json.ts` serves them to the app. `/demo/?note=NAME` opens a note and `/demo/?show=graph` opens the graph; the homepage pictures link to these.
+- `tools/demo.mjs` clicks at fixed places in the tour's links note and in `Deploy`. If you change those notes, change the test together.
+- Small screens must show the "Open this on a computer." message without loading `app.wasm`. The check verifies this.
+
+### Regenerate app screenshots
+
+The pictures in `src/assets/` are photographs of the real app reading the made-up notes in `notes/`. They are used as the still versions behind the homepage film.
+
+```sh
+tools/app-shots.sh
+```
+
+Needs a built `../bloodsidian/bin/bloodsidian` and `magick`. The script copies `notes/` into a temporary vault, takes the pictures off screen and writes `app-wide`, `app-high`, the `-red` variants and the cropped `note-*`, `code-*` and `graph-*` images into `src/assets/`.
+
+When notes in `notes/` change:
+
+1. Run `tools/app-shots.sh`.
+2. Check the positions and sizes the film expects in `src/film/diagram.ts`, `src/film/code.ts` and `src/film/veins.ts`, and update them if the note content moved.
+3. Look at the new pictures with the screenshot tools above and `npm run check`.
+
+### Update measured numbers
+
+Numbers on the homepage are never invented. Both scripts use 1,001 generated notes (about 7 MB) made by `tools/many-notes.sh`.
+
+- **Size and memory:** `tools/size.sh [seconds to rest] [rounds]` measures Bloodsidian and Obsidian side by side on a hidden `kwin_wayland` screen. Defaults are 40 seconds and 3 rounds; the documented longer run is `tools/size.sh 60 3` (about 7 minutes). Put the results into `MEMORY` and `DISK` in `src/film/weight.ts`, with the date. It needs the built app and Obsidian from Flathub.
+- **Speed:** `tools/speed.sh` runs the app's own benchmark three times and prints middle and slowest times. Put the middle times into `MEASURED` in `src/film/speed.ts` and the slowest into the explanation in `src/components/Speed.astro`, with the date. Say what was measured and on which computer.
+
+### Add a documentation page
+
+Add a Markdown file under `src/content/docs/docs/` with `title` and `description` frontmatter, then add it to `sidebar` in `astro.config.mjs`. Starlight renders `/docs/`.
+
+## Checks and debugging
+
+`npm run check` runs, in order:
+
+1. `astro check` — TypeScript and Astro types.
+2. `astro build` — writes the site to `dist/`.
+3. `node tools/check.mjs` — serves `dist/` and opens every page in Chromium at 390, 820 and 1440 pixels wide. It fails on page errors, console errors, broken internal links and pages that scroll sideways. Screenshots go to `.shots/<page>_<width>.png`.
+4. `node tools/demo.mjs` — uses the demo as a visitor in Chromium and Firefox at 1280 × 800: starts the app, follows links, reads notes, ticks boxes, opens the graph, types, resets, checks the homepage pictures open the right notes, checks the demo opens in under five seconds on a throttled 20 Mbit/s connection, and checks that a phone sees the message and does not download `app.wasm`. Screenshots go to `.shots/demo-*`.
+
+Run parts on their own after a build:
+
+```sh
+node tools/demo.mjs firefox      # Chromium and Firefox are the default
+node tools/demo.mjs chromium
+```
+
+Debug links: `/?at=2.4` (opening film at 2.4 s), `/?scene=0.4` (scroll scenes at 0.4), `/demo/?note=Job%20queue` (open a note), `/demo/?show=graph` (open the graph). `.shots/` is ignored by git; look at the pictures there after any visible change.
+
+## Deployment
+
+The site is deployed on **Cloudflare** as a static Workers project named `bloodsidian-web`. `wrangler.jsonc` declares only `assets.directory: "./dist"` (and serves `404.html` for missing pages); there is no Worker script and no Astro adapter.
+
+| Setting | Value |
+|:--|:--|
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
+| Node version | `22.23.4` (`NODE_VERSION`) |
+
+**Keep `wrangler.jsonc`.** Without a Wrangler config, `wrangler deploy` runs its Astro auto-configuration: it adds `@astrojs/cloudflare`, rewrites `astro.config.mjs` and `tsconfig.json` to include Cloudflare Worker runtime types, and rebuilds. Those Worker types merge with the browser DOM types and break `astro check` on this site's browser code (`document.head.append`, `WebAssembly.instantiate`, and `src/film/vein.ts`'s SVG calls). With `wrangler.jsonc` present, Wrangler uploads `dist/` as static assets and skips that setup.
+
+For a classic **Cloudflare Pages** project instead, use build command `npm run build` and output directory `dist`, and leave the deploy command empty — Pages serves `dist/` directly.
+
+Pushes to `main` deploy to production; other branches get preview deployments.
+
+All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so it must be served at the root of its domain — `bloodsidian-web.<your-subdomain>.workers.dev`, `bloodsidian-web.pages.dev`, or a custom domain. `site` in `astro.config.mjs` is intentionally missing; set it to the final address before publishing so the sitemap and link previews use the right URL. `dist/`, `.astro/` and `.wrangler/` are ignored by git.
+
+## Script reference
+
+| Script | Needs | What it does |
+|:--|:--|:--|
+| `film/build.sh` | Blood toolchain | Lints, tests and builds `film/film/` into `public/film.wasm`. |
+| `demo/build.sh` | Sibling `bloodsidian` checkout with `web/build.sh` | Rebuilds `public/demo/app.wasm`, `src/demo/blood/` and `public/demo/fonts/`. |
+| `tools/app-shots.sh` | Built `../bloodsidian/bin/bloodsidian`, `magick` | Photographs the real app with `notes/` into `src/assets/*.webp`. |
+| `tools/check.mjs` | Built `dist/`, Playwright Chromium | Checks every page at three widths and saves pictures. |
+| `tools/demo.mjs [browsers]` | Built `dist/`, Playwright browsers | Tests the demo and homepage links as a visitor would. Defaults to `chromium,firefox`. |
+| `tools/film-shots.mjs [moments]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the opening film. |
+| `tools/scene-shots.mjs [moments] [scenes]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the scroll scenes. |
+| `tools/size.sh [rest] [rounds]` | Built app, Flathub Obsidian, `flatpak`, `kwin_wayland` | Measures memory and disk against Obsidian for `src/film/weight.ts`. |
+| `tools/speed.sh` | Sibling `bloodsidian` checkout and its benchmark | Measures the times for `src/film/speed.ts` and `src/components/Speed.astro`. |
+| `tools/many-notes.sh DIR` | Sibling `bloodsidian` checkout | Makes the 1,001 notes (about 7 MB) used by the measurements. |
+
+## House rules
+
+- **Only true statements** about the app. Check claims in the [app's README](https://github.com/sakib3201/bloodsidian).
+- **Never copy text or pictures from a real vault.** Use made-up notes such as those in `notes/` and `demo/notes/`.
+- **Do not hand-edit generated files:** `public/film.wasm`, `public/demo/`, `src/demo/blood/`, `src/assets/*.webp`. Rebuild them with their scripts; they are committed so the site builds without Blood or the app checkout.
+- **Change the app in the app repository**, then rebuild the demo. `src/demo/blood/` is never edited here.
+- **Keep the degradation path working:** real words in the page, still pictures behind the film, the final demo link working without the film, and no demo download on small screens.
+- **Run `npm run check` before finishing**, then look at the pictures in `.shots/`.
