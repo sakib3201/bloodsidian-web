@@ -10,6 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="https://bloodsidian.pages.dev">Website</a> ·
+  <a href="https://bloodsidian.pages.dev/demo/">Live demo</a> ·
+  <a href="https://bloodsidian.pages.dev/docs/">Documentation</a> ·
+  <a href="https://github.com/sakib3201/bloodsidian">The app's source code</a>
+</p>
+
+<p align="center">
   <a href="https://astro.build"><img src="https://img.shields.io/badge/Astro-7-ff5d01?style=flat-square&logo=astro&logoColor=white" alt="Astro 7" /></a>
   <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-WebAssembly-c8102e?style=flat-square" alt="Blood WebAssembly" /></a>
   <a href="https://bloodsidian.pages.dev"><img src="https://img.shields.io/badge/bloodsidian.pages.dev-f38020?style=flat-square&logo=cloudflare&logoColor=white" alt="bloodsidian.pages.dev" /></a>
@@ -17,10 +24,8 @@
 </p>
 
 <p align="center">
-  <img src="src/assets/app-wide-red.webp" alt="Bloodsidian reading the made-up Job queue note: the note tree, a diagram, and a code change with comments." width="100%" />
+  <a href="https://bloodsidian.pages.dev"><img src="docs/home.gif" alt="The homepage: red blood runs through black stone, forms the name Bloodsidian and turns blue. Then text becomes a diagram, a code change shows its reason, and stones compare the size of two apps." width="100%" /></a>
 </p>
-
-<p align="center"><sub>The real app reading a made-up note from <code>notes/</code>. Screenshots are taken off screen by <code>tools/app-shots.sh</code>.</sub></p>
 
 ---
 
@@ -33,7 +38,7 @@
 | **Homepage film** | An opening drop of blood and five scroll scenes — diagrams, code, links, speed, size — drawn by Blood compiled to WebAssembly. The words are real text in the page, the film follows scrolling in both directions and never takes it over, and still pictures take its place without motion or WebAssembly. |
 | **Live demo** (`/demo/`) | The real app built for the browser, not a mock-up. It opens with made-up notes from `demo/notes/`; what you write stays in your browser's storage, **Reset** deletes it, and nothing is sent anywhere. Small screens get a message instead. |
 | **Documentation** (`/docs/`) | Built with Astro Starlight from Markdown in `src/content/docs/docs/`. |
-| **Measured claims** | Speed, memory and disk figures come from `tools/speed.sh` and `tools/size.sh` and live in `src/film/speed.ts` and `src/film/weight.ts`. No imagined numbers. |
+| **Measured claims** | Speed, memory and disk figures come from `tools/speed.sh` and `tools/size.sh` and live in `src/film/speed.ts` and `src/film/weight.ts`. |
 
 ## Quick start
 
@@ -54,46 +59,16 @@ npm run dev                               # http://localhost:4321
 | `npm run preview` | Serve the built site locally |
 | `npm run check` | Type-check, build, check every page off screen at three widths, and use the demo as a visitor would in Chromium and Firefox. Pictures go to `.shots/`. |
 
-## Hosting
+## Working on it
 
-The site is hosted on **Cloudflare Pages** at **[bloodsidian.pages.dev](https://bloodsidian.pages.dev)** (project `bloodsidian`).
+The site builds with Node alone. Everything made with Blood, such as the film, the demo and the app's pictures, is committed, so
+pages, styles and documentation need nothing else.
 
-| Setting | Value |
-|:--|:--|
-| Production branch | `main` |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Node version | `22.23.4` (`NODE_VERSION`) |
-
-Pushes to `main` deploy to production; other branches get preview deployments. All links are root-relative, so the site is served at the root of its domain (`https://bloodsidian.pages.dev` or a custom domain). `site` in `astro.config.mjs` is set to `https://bloodsidian.pages.dev` for the sitemap and link previews.
-
-`wrangler.jsonc` is kept for optional static-assets Worker deploys with `npx wrangler deploy`; Cloudflare Pages itself only runs the build command and serves `dist/`. Keep it in the repository so a Wrangler deploy never auto-configures the Astro Cloudflare adapter, which this static site does not use.
-
-## Developers
-
-The full guide — architecture, regenerating the film and demo, screenshots, measurements, checks and deployment — is in **[DEVELOPER.md](DEVELOPER.md)**.
-
-The site builds with Node alone: the compiled WebAssembly in `public/` and the generated scripts in `src/demo/blood/` are committed, so working on pages, styles or docs does not need Blood. The sibling [`bloodsidian`](https://github.com/sakib3201/bloodsidian) checkout, Blood and ImageMagick are needed only to rebuild those generated parts.
-
-| Path | What it is |
-|:--|:--|
-| `src/pages/` | The homepage, the demo's page and its notes endpoint, and other pages of their own |
-| `src/components/`, `src/layouts/` | The homepage's scroll scenes, header, footer and shared page layout |
-| `src/content/docs/docs/` | The documentation in Markdown, shown at `/docs/`. A new page also needs a line in `sidebar` in `astro.config.mjs` |
-| `film/` | The film's motion in Blood: `film.blood` has the drop and the splash, `word.blood` the name, `stone.blood` the cracks of the floor. `film/build.sh` tests it and writes `public/film.wasm`, which is in git |
-| `src/film/` | Draws that motion: `liquid.frag.glsl` is the light, `opening.ts` plays it, `letters.ts` fills the tagline, and `text.ts`, `code.ts`, `veins.ts`, `speed.ts` and `weight.ts` are the scroll scenes; `shards.ts` and `ending.ts` make the last button |
-| `notes/` | Made-up notes for the pictures of the homepage. `tools/app-shots.sh` photographs the real app with them |
-| `demo/` | `demo/build.sh` builds the app from `../bloodsidian` (or `BLOODSIDIAN`) and makes small fonts; the results in `public/demo/` and `src/demo/blood/` are in git. `demo/notes/` holds the demo's own notes for the browser |
-| `src/demo/` | The page around the app: `app.ts` for input and errands, `paint.ts` for drawing, `keep.ts` for storage. `src/demo/blood/` are Blood's own scripts, never edited here |
-| `src/styles/tokens.css` | The app's colours and sizes, repeated from the app. Everything else uses them |
-| `tools/` | `check.mjs` and `demo.mjs` for checks, `serve.mjs` for the built site, `app-shots.sh` for app pictures, `film-shots.mjs` and `scene-shots.mjs` for the film, `size.sh` and `speed.sh` for measurements |
-
-House rules in short:
-
-- **Only true statements** about the app; check them in the [app's README](https://github.com/sakib3201/bloodsidian).
-- **Made-up notes only.** Never copy text or pictures from a real vault.
-- **Never edit `src/demo/blood/`**; change the app in `bloodsidian`, then run `demo/build.sh`.
-- **Run `npm run check` before finishing**, then look at the pictures in `.shots/`.
+- **[DEVELOPER.md](DEVELOPER.md)** is the full guide: repository map, rebuilding the film and the demo, screenshots, measurements,
+  checks and deployment.
+- **The app** has its own repository, [`bloodsidian`](https://github.com/sakib3201/bloodsidian). The demo is built from it, so mend the
+  app there.
+- **Pushing `main` publishes the site** to [bloodsidian.pages.dev](https://bloodsidian.pages.dev). Run `npm run check` first.
 
 ---
 

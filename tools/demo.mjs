@@ -82,6 +82,12 @@ async function use(name) {
 	await page.keyboard.press('Control+Shift+G');
 	await rest();
 	await shot('git');
+	// The app's own button beside the tabs. It stands at the left edge once the sidebar is gone.
+	const app = await page.locator('[data-app]').boundingBox();
+	await page.mouse.click(app.x + 292 + 20, app.y + 16);
+	await until('the sidebar cannot be hidden', async () => (await kept()).saved?.sidebar === false);
+	await page.mouse.click(app.x + 20, app.y + 16);
+	await until('a hidden sidebar does not come back', async () => (await kept()).saved?.sidebar === true);
 	check(!(await kept()).notes, 'reading alone counts as a change');
 
 	// Writing.
