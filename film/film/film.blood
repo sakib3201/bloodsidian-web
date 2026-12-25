@@ -1,0 +1,158 @@
+/// The opening: a drop hangs, falls and lands, and the tagline rises. Everything follows from the time alone, so the page
+/// can jump to any moment. One unit is about the width of the drop.
+namespace film
+
+/// The waves are the same all around the place where the drop lands, so one line of heights from there outwards is enough.
+pub const POINTS: u64 = 256
+pub const REACH: f32 = 7.0
+const STEP: f32 = 0.0020833333
+const SPEED: f32 = 1.75
+
+pub const RADIUS: f32 = 0.46
+const HANGS_AT: f32 = 2.05
+const TOP: f32 = 5.0
+/// When the thread breaks, in seconds.
+pub const BREAKS: f32 = 1.7
+const PULL: f32 = 13.0
+/// When the drop touches the surface.
+pub const LANDS: f32 = 2.16
+/// The tagline starts to rise, and stands.
+const RISES: f32 = 2.55
+const STANDS: f32 = 3.95
+
+pub struct Film { time: f32 = 0.0, steps: u64 = 0, height: Vec<f32>, speed: Vec<f32> }
+
+/// What the page needs to know besides the waves.
+@derive(Copy)
+pub struct Now {
+    /// The middle of the drop, and how much longer than wide it is.
+    y: f32, stretch: f32
+    /// The thread it hangs from: how thick it is and where it ends.
+    thread: f32, thread_top: f32
+    light: f32
+    /// How far the tagline has risen, how much of the liquid has run off it, and how far the rest of the page has come.
+    rise: f32, dry: f32, rest: f32
+    /// Nothing moves any more.
+    done: bool
+}
+
+pub fn Film.new() -> Film { Film { height: [0.0 for _ in 0..POINTS], speed: [0.0 for _ in 0..POINTS] } }
+
+/// From 0 to 1 between two moments, starting and ending gently.
+fn ease(t: f32, from: f32, to: f32) -> f32 {
+    let x = std.num.clamp((t - from) / (to - from), 0.0, 1.0)
+    x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
+}
+
+/// From 0 to 1, fast at first and settling softly.
+fn settle(t: f32, from: f32, to: f32) -> f32 {
+    let x = 1.0 - std.num.clamp((t - from) / (to - from), 0.0, 1.0)
+    1.0 - x * x * x * x
+}
+
+/// Where the middle of the drop is. It sinks a little while its thread gets longer, then it falls.
+pub fn drop_at(t: f32) -> f32 {
+    let sag = HANGS_AT - 0.24 * ease(t, 0.5, BREAKS + 0.25)
+    if t <= BREAKS { sag } else { sag - 0.5 * PULL * (t - BREAKS) * (t - BREAKS) }
+}
+
+pub fn Film.now(f: Film) -> Now {
+    let t = f.time
+    let y = drop_at(t)
+    let free = std.num.max(t - BREAKS, 0.0)
+    // Hanging, the weight pulls it long. Free, it swings between long and flat, and falls slightly long.
+    let stretch = if free <= 0.0 { 1.0 + 0.10 * ease(t, 0.4, BREAKS) } else { 1.0 + 0.10 * (-5.0 * free).exp() * (22.0 * free).cos() + 0.05 * std.num.min(free * 3.0, 1.0) }
+    let thin = 1.0 - ease(t, 0.55, BREAKS)
+    let calm = t > STANDS + 0.6 && f.energy() < 0.00012
+    Now {
+        y, stretch
+        thread: if free <= 0.0 { 0.012 + 0.10 * thin * thin } else { 0.012 * std.num.max(1.0 - free * 6.0, 0.0) }
+        // The broken thread runs back into the drop.
+        thread_top: if free <= 0.0 { TOP } else { y + std.num.max((TOP - y) * (1.0 - settle(free, 0.0, 0.2)), 0.0) }
+        light: ease(t, 0.05, 1.1)
+        rise: settle(t, RISES, STANDS), dry: ease(t, RISES + 0.35, STANDS + 0.25), rest: ease(t, STANDS - 0.35, STANDS + 0.45)
+        done: calm || t > 14.0
+    }
+}
+
+pub fn Film.energy(f: Film) -> f32 {
+    let most: f32 = 0.0
+    for v in f.speed { most = std.num.max(most, v.abs()) }
+    for h in f.height { most = std.num.max(most, h.abs()) }
+    most * most
+}
+
+/// One small step of the wave equation around a point: each place is pulled towards the level of its neighbours.
+fn Film.step(mut f: Film) {
+    let gap = REACH / POINTS.to_f32()
+    // The drop pushes the middle down; then the hollow springs back a few times, and each time sends out a ring.
+    let since = f.time - LANDS
+    let push = if since > 0.0 { 84.0 * (since * 15.0).cos() * (-3.1 * since).exp() } else { 0.0 }
+    for i in 0..POINTS {
+        let r = (i.to_f32() + 0.5) * gap
+        let h = f.height[i]
+        let inner = if i > 0 { f.height[i - 1] } else { h }
+        let outer = if i + 1 < POINTS { f.height[i + 1] } else { h }
+        // How much the ring outside and the ring inside give, by their length.
+        let bend = ((outer - h) * (r + 0.5 * gap) - (h - inner) * (r - 0.5 * gap)) / (r * gap * gap)
+        let (vi, vo) = (if i > 0 { f.speed[i - 1] } else { f.speed[i] }, if i + 1 < POINTS { f.speed[i + 1] } else { f.speed[i] })
+        let rub = ((vo - f.speed[i]) * (r + 0.5 * gap) - (f.speed[i] - vi) * (r - 0.5 * gap)) / (r * gap * gap)
+        // Waves die away slowly, and quickly near the end of the line, so that none comes back.
+        let edge = std.num.max(r / REACH - 0.75, 0.0) * 4.0
+        let a = SPEED * SPEED * bend + 0.006 * rub - (0.55 + 9.0 * edge * edge) * f.speed[i] - 0.5 * h
+        let u = r * r / (RADIUS * RADIUS * 0.42)
+        f.pushes(i, a - push * (1.0 - u) * (-u).exp())
+    }
+    for i in 0..POINTS { f.height[i] = f.height[i] + f.speed[i] * STEP }
+    f.steps += 1
+    f.time = f.steps.to_f32() * STEP
+}
+
+fn Film.pushes(mut f: Film, i: u64, a: f32) { f.speed[i] = f.speed[i] + a * STEP }
+
+/// Goes to a moment. Going back starts again, which takes well under a frame for the first second.
+pub fn Film.seek(mut f: Film, t: f32) {
+    if t < f.time { f = Film.new() }
+    let goal = std.num.clamp(t, 0.0, 20.0)
+    // Before the drop lands the surface is still.
+    while f.time < goal { f.step() }
+}
+
+@export("film_open")
+pub fn film_open() -> u64 { std.hot.box_new<Film>(Film.new()) }
+
+@export("film_seek")
+pub fn film_seek(film: u64, seconds: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.seek(seconds)
+    true
+}
+
+/// Writes `Now` as ten numbers, the drop's radius first.
+@export("film_values")
+pub fn film_values(film: u64, mut out: [f32]) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    if out.len() < 10 { return false }
+    let n = f.now()
+    let all: [f32; 10] = [RADIUS, n.y, n.stretch, n.thread, n.thread_top, n.light, n.rise, n.dry, n.rest, if n.done { 1.0 } else { 0.0 }]
+    for i in 0..10 { out[i] = all[i] }
+    true
+}
+
+/// Writes height and slope of every point, from the middle outwards.
+@export("film_waves")
+pub fn film_waves(film: u64, mut out: [f32]) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    if out.len() < POINTS * 2 { return false }
+    let gap = REACH / POINTS.to_f32()
+    for i in 0..POINTS {
+        let inner = f.height[if i > 0 { i - 1 } else { 0 }]
+        let outer = f.height[if i + 1 < POINTS { i + 1 } else { i }]
+        out[2 * i] = f.height[i]
+        out[2 * i + 1] = (outer - inner) / (2.0 * gap)
+    }
+    true
+}

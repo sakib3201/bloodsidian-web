@@ -1,0 +1,137 @@
+---
+// The first screen: a drop falls, and the tagline rises out of the liquid. Without scripts, WebGL or motion it is a still
+// page with the same words.
+---
+
+<section class="opening" data-opening>
+	<canvas aria-hidden="true"></canvas>
+	<header>
+		<a class="name" href="/">Bloodsidian</a>
+		<nav aria-label="Main"><a href="/docs/">Documentation</a></nav>
+	</header>
+	<div class="stand">
+		<h1 data-words>
+			<span data-line>Blue-blooded </span><span data-line>knowledge base</span>
+		</h1>
+	</div>
+	<p class="about">A light, native note app for developers. It opens the Markdown notes you already have.</p>
+</section>
+
+<script is:inline>
+	// Hides the words before the first picture, but only when the film can play, and never for long.
+	(() => {
+		const page = document.documentElement;
+		if (!window.WebAssembly || !document.createElement('canvas').getContext('webgl2')) return;
+		page.dataset.film = 'waiting';
+		setTimeout(() => page.dataset.film === 'waiting' && delete page.dataset.film, 5000);
+	})();
+</script>
+<script>
+	import { playOpening } from '../film/opening';
+	const root = document.querySelector<HTMLElement>('[data-opening]');
+	if (root && document.documentElement.dataset.film)
+		playOpening(root).catch((why) => {
+			delete document.documentElement.dataset.film;
+			console.warn('The opening cannot play:', why);
+		});
+</script>
+
+<style>
+	.opening {
+		--rise: 1;
+		--dry: 1;
+		--rest: 1;
+		position: relative;
+		height: 100svh;
+		min-height: 17rem;
+		overflow: hidden;
+		background: var(--ground);
+	}
+	/* The glow of the liquid, for when nothing draws it. */
+	.opening::before {
+		content: '';
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(ellipse 42% 20% at 50% 64%, #1d2d62, transparent);
+		opacity: var(--rest);
+	}
+	:global([data-film='waiting']) .opening {
+		--rise: 0;
+		--dry: 0;
+		--rest: 0;
+	}
+	canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		visibility: hidden;
+	}
+	:global([data-film='playing']) canvas,
+	:global([data-film='over']) canvas {
+		visibility: visible;
+	}
+	header {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 0.75rem clamp(1.25rem, 4vw, 3rem);
+		font-size: 1rem;
+	}
+	header a {
+		padding: 0.6rem 0;
+		color: var(--text);
+		text-decoration: none;
+	}
+	header a:hover {
+		color: var(--link);
+	}
+	.name {
+		font-weight: 650;
+		letter-spacing: -0.015em;
+	}
+	/* Its lower edge is the waterline. What is below it is still in the liquid. */
+	.stand {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 38%;
+		overflow: hidden;
+	}
+	h1 {
+		margin: 0;
+		font-size: min(11.4vw, 17svh, 6rem);
+		line-height: 1.12;
+		letter-spacing: -0.035em;
+		text-align: center;
+		transform: translateY(calc((1 - var(--rise)) * 100%));
+		/* Blue runs off the words from top to bottom, and leaves them plain. */
+		color: transparent;
+		background: linear-gradient(var(--text) calc(var(--dry) * 135% - 35%), var(--blue) calc(var(--dry) * 135%));
+		background-clip: text;
+		-webkit-background-clip: text;
+	}
+	h1 span {
+		display: block;
+	}
+	.about {
+		position: absolute;
+		left: 50%;
+		bottom: clamp(0.75rem, 6svh, 4rem);
+		width: min(34rem, 100% - 2.5rem);
+		margin: 0;
+		translate: -50% 0;
+		text-align: center;
+		text-wrap: balance;
+		opacity: var(--rest);
+	}
+	@media (forced-colors: active) {
+		h1 {
+			color: CanvasText;
+			background: none;
+		}
+	}
+</style>

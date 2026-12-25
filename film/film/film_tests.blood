@@ -1,0 +1,60 @@
+namespace film
+
+fn volume(f: Film) -> f32 {
+    let sum: f32 = 0.0
+    for i in 0..POINTS { sum += f.height[i] * (i.to_f32() + 0.5) }
+    sum
+}
+
+fn highest(f: Film) -> f32 {
+    let most: f32 = 0.0
+    for h in f.height { most = std.num.max(most, h.abs()) }
+    most
+}
+
+test "the surface is still until the drop lands, and then it moves" {
+    let f = Film.new()
+    f.seek(BREAKS)
+    assert highest(f) == 0.0
+    f.seek(2.4)
+    assert highest(f) > 0.05
+}
+
+test "waves stay small enough to draw, and come to rest" {
+    let f = Film.new()
+    let most: f32 = 0.0
+    for i in 0..140 {
+        f.seek(i.to_f32() * 0.1)
+        most = std.num.max(most, highest(f))
+    }
+    assert most > 0.1 && most < 0.6
+    assert highest(f) < 0.02 && f.now().done
+}
+
+test "what the drop pushes away does not get lost" {
+    let f = Film.new()
+    f.seek(2.3)
+    assert volume(f).abs() < 6.0
+}
+
+test "going back gives the same picture as going there directly" {
+    let f = Film.new()
+    f.seek(4.0)
+    f.seek(2.5)
+    let g = Film.new()
+    g.seek(2.5)
+    for i in 0..POINTS { assert f.height[i] == g.height[i] }
+}
+
+test "the tagline waits for the drop and then stands" {
+    let f = Film.new()
+    f.seek(2.2)
+    assert f.now().rise == 0.0
+    f.seek(4.5)
+    let n = f.now()
+    assert n.rise == 1.0 && n.dry == 1.0 && n.rest == 1.0
+}
+
+test "the drop touches the surface when the waves start" {
+    assert (drop_at(LANDS) - RADIUS).abs() < 0.12
+}

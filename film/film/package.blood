@@ -1,0 +1,6 @@
+/// The motion of the homepage's film: where the drop is, how it is shaped, and the waves it makes. It draws nothing.
+Package {
+    name: "film"
+    version: "0.1.0"
+    ffi: .Some { value: Ffi { symbols: ["film_open", "film_seek", "film_values", "film_waves"] } }
+}
