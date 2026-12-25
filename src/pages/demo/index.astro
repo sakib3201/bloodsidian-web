@@ -5,7 +5,7 @@ import shot from '../../assets/note-high.webp';
 import Page from '../../layouts/Page.astro';
 ---
 
-<Page title="Bloodsidian in your browser" description="Try Bloodsidian without installing anything. Read, write and search a few example notes.">
+<Page title="Bloodsidian in your browser" description="Try Bloodsidian without installing anything: read, write, rename and search in 27 example notes.">
 	<div class="demo" data-demo>
 		<header>
 			<a class="name" href="/">Bloodsidian</a>
@@ -13,7 +13,7 @@ import Page from '../../layouts/Page.astro';
 				<button type="button" data-press="note" disabled>New note</button>
 				<button type="button" data-press="find" disabled>Search</button>
 				<button type="button" data-press="graph" disabled>Graph</button>
-				<button type="button" class="again" data-again disabled>Start again</button>
+				<button type="button" class="again" data-again disabled>Reset</button>
 			</div>
 		</header>
 		<main>
@@ -22,24 +22,24 @@ import Page from '../../layouts/Page.astro';
 			<textarea data-keys autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Write in Bloodsidian"></textarea>
 			<p class="note" data-note role="status" hidden></p>
 			<div class="wait" data-wait>
-				<p data-says>Opening Bloodsidian</p>
-				<div class="line"><i data-line></i></div>
-				<p class="small">The whole app is 3 MB.</p>
-				<noscript><p>The demo needs JavaScript.</p></noscript>
+				<p class="fills" data-line aria-label="Loading Bloodsidian">Bloodsidian</p>
+				<p class="small">Loading the whole app, 3 MB. After that it runs on your computer, not on a server.</p>
+				<noscript><p>The demo needs JavaScript. Turn it on for this page, then reload.</p></noscript>
 			</div>
 			<div class="other" data-other hidden>
 				<Image src={shot} alt="Bloodsidian with a note about a job queue, drawn as a diagram" widths={[420, 840]} sizes="min(80vw, 420px)" />
-				<h2 data-title>The demo needs a larger screen.</h2>
-				<p data-why>Bloodsidian is made for a keyboard and a wide window. Open this page on a computer to try it.</p>
+				<h2 data-title>Open this on a computer.</h2>
+				<p data-why>Bloodsidian is made for a keyboard and a wide window, so the demo does not fit this screen yet.</p>
+				<button type="button" class="main reload" data-reload hidden>Reload the page</button>
 				<p class="ways"><a href="/">Back to the homepage</a> <a href="/docs/">Documentation</a></p>
 			</div>
 		</main>
 		<dialog data-ask aria-labelledby="ask">
-			<h2 id="ask">Start again?</h2>
-			<p>The example notes come back. Everything you wrote in this demo is removed from this browser.</p>
+			<h2 id="ask">Reset the demo?</h2>
+			<p>The example notes come back, and everything you wrote here is deleted from this browser. You cannot undo this.</p>
 			<form method="dialog">
-				<button value="no" autofocus>Keep my changes</button>
-				<button value="yes" class="main">Start again</button>
+				<button value="no" autofocus>Keep my notes</button>
+				<button value="yes" class="main">Delete and reset</button>
 			</form>
 		</dialog>
 	</div>
@@ -54,7 +54,8 @@ import Page from '../../layouts/Page.astro';
 	/** Too small for the app's window. Phones follow later. */
 	const small = matchMedia('(max-width: 719px), (max-height: 419px)');
 
-	const refuse = (title?: string, why?: string) => {
+	const refuse = (title?: string, why?: string, again = false) => {
+		one('reload').hidden = !again;
 		if (title) one('title').textContent = title;
 		if (why) one('why').textContent = why;
 		wait.hidden = true;
@@ -66,18 +67,19 @@ import Page from '../../layouts/Page.astro';
 		note.hidden = false;
 		setTimeout(() => (note.hidden = true), 9000);
 	};
+	one('reload').addEventListener('click', () => location.reload());
 	const start = async () => {
 		other.hidden = true;
 		wait.hidden = false;
 		try {
 			const app = await openApp(one<HTMLCanvasElement>('app'), one<HTMLTextAreaElement>('keys'), {
-				loading: (part) => (one('line').style.transform = `scaleX(${part})`),
+				loading: (part) => one('line').style.setProperty('--part', String(part)),
 				title: (name) => (document.title = name ? `${name} – Bloodsidian demo` : 'Bloodsidian demo'),
 				trouble: (why) =>
-					tell(why === 'full' ? 'This browser does not keep your changes. They are gone when you close the page.' : 'The demo was changed in another tab. The tab that is changed last is the one that is kept.'),
+					tell(why === 'full' ? 'This browser does not let the demo save. Your changes are gone when you close this page.' : 'The demo is also open in another tab. Only the tab you change last is saved.'),
 				stopped: (why) => {
 					console.error(why);
-					refuse('The demo stopped.', 'Your notes are kept as they were a moment ago. Reload the page to go on.');
+					refuse('The demo stopped working.', 'Everything up to your last few words is saved. Reload the page to carry on.', true);
 				},
 			});
 			wait.hidden = true;
@@ -92,7 +94,7 @@ import Page from '../../layouts/Page.astro';
 			Object.assign(window, { demo: app });
 		} catch (why) {
 			console.error(why);
-			refuse('The demo cannot open here.', 'It needs a current version of Chrome, Edge, Firefox or Safari.');
+			refuse('The demo did not load.', 'Reload the page to try again. If that does not help, use a current version of Chrome, Edge or Firefox.', true);
 		}
 	};
 	if (small.matches) {
@@ -206,23 +208,28 @@ import Page from '../../layouts/Page.astro';
 	.other h2 {
 		margin: 0;
 	}
-	.line {
-		width: min(16rem, 60vw);
-		height: 3px;
-		border-radius: 2px;
-		background: var(--rule);
-		overflow: hidden;
+	/* The name fills with blood as the app arrives. The surface is not quite level. */
+	.fills {
+		--part: 0;
+		position: relative;
+		padding: 0.1em 0.08em;
+		background: linear-gradient(176deg, transparent calc(100% - var(--part) * 100%), var(--blue) calc(100.5% - var(--part) * 100%)) text;
+		color: transparent;
+		-webkit-text-stroke: 1px #4a5f9c;
+		font: 640 clamp(3.5rem, 9vw, 6rem)/1.1 var(--font-display);
 	}
-	.line i {
-		display: block;
-		height: 100%;
-		background: var(--blue);
-		transform: scaleX(0);
-		transform-origin: left;
-	}
-	.small {
+	.wait .small {
+		max-width: 24rem;
+		line-height: 1.5;
+		text-wrap: balance;
 		color: var(--muted);
 		font-size: 0.875rem;
+	}
+	.reload[hidden] {
+		display: none;
+	}
+	.reload {
+		padding: 0.6rem 1rem;
 	}
 	.other {
 		overflow: auto;
@@ -294,12 +301,12 @@ import Page from '../../layouts/Page.astro';
 		padding: 0.55rem 0.9rem;
 		border-color: var(--strong-rule);
 	}
-	form .main {
+	button.main {
 		border-color: var(--blue);
 		background: var(--blue);
 		color: var(--on-blue);
 	}
-	form .main:hover:not(:disabled) {
+	button.main:hover:not(:disabled) {
 		background: var(--link);
 	}
 	@media (max-width: 719px), (max-height: 419px) {

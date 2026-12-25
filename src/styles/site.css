@@ -8,6 +8,8 @@ html {
 	color: var(--text);
 	font: 400 1.1875rem/1.58 var(--font);
 	-webkit-text-size-adjust: 100%;
+	scrollbar-color: var(--strong-rule) var(--ground);
+	accent-color: var(--blue);
 }
 body {
 	margin: 0;
@@ -21,6 +23,10 @@ h2 {
 a {
 	color: var(--link);
 	text-underline-offset: 0.2em;
+}
+::selection {
+	background: #2b4db3;
+	color: #fff;
 }
 :focus-visible {
 	outline: 2px solid var(--blue);

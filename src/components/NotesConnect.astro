@@ -1,19 +1,18 @@
 ---
 // The third scroll scene: blood runs along the links from note to note, and becomes the graph.
-import { Image } from 'astro:assets';
 import high from '../assets/graph-high.webp';
 import wide from '../assets/graph-wide.webp';
+import AppPicture from './AppPicture.astro';
 import Scene from './Scene.astro';
 ---
 
 <Scene
 	name="veins"
 	title="Every link is a vein."
-	text="Name another note, and the two are connected. The graph shows how it all hangs together."
+	text="Link a note by typing its [[name]]. Rename it later, and every link follows."
 	says="The graph of 23 example notes with 37 links. The note Job queue is in the middle."
 >
-	<div class="note wide" data-note="wide"><Image src={wide} alt="" quality={86} loading="lazy" /></div>
-	<div class="note narrow" data-note="narrow"><Image src={high} alt="" quality={86} loading="lazy" /></div>
+	<AppPicture wide={wide} high={high} href="/demo/?show=graph" does="Open the graph" />
 </Scene>
 
 <script>

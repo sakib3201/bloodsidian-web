@@ -96,6 +96,18 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	give('set_width', new Uint8Array(widths.buffer));
 	const zone = -new Date().getTimezoneOffset() * 60;
 	const vault: Vault = { notes: before.notes ?? examples.notes, folders: before.folders ?? [], open: examples.open, ...(before.saved ? { saved: before.saved } : {}) };
+	// Pictures on the homepage lead to one note, or to the graph.
+	const wish = new URLSearchParams(location.search);
+	const wished = wish.get('note') && vault.notes.find((n) => n.path.endsWith(`/${wish.get('note')}.md`) || n.path === `${wish.get('note')}.md`)?.path;
+	if (wished) {
+		vault.open = wished;
+		const saved = vault.saved as { tabs?: string[]; active?: number } | undefined;
+		if (saved) {
+			const tabs = saved.tabs ?? [];
+			if (!tabs.includes(wished)) tabs.push(wished);
+			vault.saved = { ...saved, tabs, active: tabs.indexOf(wished) };
+		}
+	}
 	const zero = BigInt(Math.round(performance.timeOrigin)) * 1_000_000n;
 	if (!give('open_vault', write.encode(JSON.stringify(vault)), zero, BigInt(zone))) {
 		// What was kept cannot be read. The examples can.
@@ -272,6 +284,9 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	onOther(() => told.trouble('other'));
 	step();
 	focus();
+	if (wish.get('show') === 'graph') step(EV.key, PRESS.graph[1], PRESS.graph[0].codePointAt(0));
+	// Loading the page again must bring back the visitor's own place.
+	if (location.search) history.replaceState(null, '', location.pathname);
 
 	return {
 		press(what: keyof typeof PRESS) {

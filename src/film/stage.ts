@@ -166,14 +166,16 @@ export class Stage {
 			scene.arrange();
 			scene.draw(at);
 		}).observe(this.canvas);
+		// Below the last scene stands only the footer: whoever is at the end of the page sees less of the scene, and needs it too.
+		const isLast = [...document.querySelectorAll('[data-scene]')].at(-1) === root;
 		new IntersectionObserver(
-			([{ isIntersecting, intersectionRatio, intersectionRect }]) => {
+			([{ isIntersecting, intersectionRatio, intersectionRect, boundingClientRect }]) => {
 				if (held !== null) return;
 				if (!isIntersecting) {
 					[plays, at, last] = [false, 0, 0];
 					if (playing === this) playing = null;
 					scene.draw(0);
-				} else if (!plays && (intersectionRatio >= 0.55 || intersectionRect.height >= innerHeight * 0.6)) {
+				} else if (!plays && (intersectionRatio >= 0.55 || intersectionRect.height >= innerHeight * 0.6 || (isLast && boundingClientRect.top < 0 && intersectionRatio >= 0.2))) {
 					// On a low screen a scene can be higher than the window.
 					[plays, last] = [true, 0];
 					next();

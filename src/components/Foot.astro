@@ -1,0 +1,40 @@
+---
+// The end of the homepage: what somebody needs to know before they look for a download.
+---
+
+<footer>
+	<p><strong>Bloodsidian runs on Linux.</strong> There is no download yet, so the demo is the place to start.</p>
+	<nav aria-label="Footer"><a href="/demo/">Demo</a><a href="/docs/">Documentation</a></nav>
+	<p class="small">Written in <a href="https://blood-lang.org">Blood</a>. Not connected with Obsidian, whose name belongs to its makers.</p>
+</footer>
+
+<style>
+	footer {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.75rem 3rem;
+		align-items: baseline;
+		max-width: 80rem;
+		margin: 0 auto;
+		padding: 2.5rem clamp(1.25rem, 5vw, 4.5rem) 3rem;
+		border-top: 1px solid var(--rule);
+		font-size: 1rem;
+		line-height: 1.5;
+	}
+	p {
+		margin: 0;
+	}
+	nav {
+		display: flex;
+		gap: 1.75rem;
+	}
+	.small {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+	@media (max-width: 47.99rem) {
+		footer {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

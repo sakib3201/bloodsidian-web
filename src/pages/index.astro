@@ -1,20 +1,24 @@
 ---
 import CodeExplains from '../components/CodeExplains.astro';
 import Ending from '../components/Ending.astro';
+import Foot from '../components/Foot.astro';
 import NotesConnect from '../components/NotesConnect.astro';
 import Opening from '../components/Opening.astro';
 import Speed from '../components/Speed.astro';
 import TextToPicture from '../components/TextToPicture.astro';
+import Weight from '../components/Weight.astro';
 import Page from '../layouts/Page.astro';
 ---
 
-<Page title="Bloodsidian: blue-blooded knowledge base" description="A light, native note app for developers. It opens the Markdown notes you already have.">
+<Page title="Bloodsidian: blue-blooded knowledge base" description="A fast, native note app for developers on Linux. It opens your Obsidian vault as it is, and draws diagrams, charts and code changes. Try it in your browser.">
 	<main>
 		<Opening />
 		<TextToPicture />
 		<CodeExplains />
 		<NotesConnect />
 		<Speed />
+		<Weight />
 		<Ending />
 	</main>
+	<Foot />
 </Page>
