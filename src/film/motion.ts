@@ -36,6 +36,9 @@ export interface Moment {
 	crown: [number, number, number, number];
 	beads: number;
 	rest: number;
+	/** How far the app's window has come up, and how much of the tagline is said. */
+	window: number;
+	say: number;
 	done: boolean;
 	waves: Float32Array;
 	/** For each place of the word's sheet: pushed right, pushed up, how molten, how far below the climbing front. */
@@ -63,20 +66,20 @@ export async function loadMotion(url: string): Promise<Motion> {
 	blood.__wasm_call_ctors();
 	const film = blood.film_open();
 	const size = POINTS * 2 * (TOUCHES + 1);
-	const values = blood.blood_alloc(56, 4);
+	const values = blood.blood_alloc(64, 4);
 	const waves = blood.blood_alloc(size * 4, 4);
 	const cells = COLS * ROWS * 4;
 	const sheet = blood.blood_alloc(cells * 4, 4);
 	const at = (seconds: number) => {
-		if (!blood.film_seek(film, seconds) || !blood.film_values(film, values, 14) || !blood.film_waves(film, waves, size) || !blood.film_sheet(film, sheet, cells)) {
+		if (!blood.film_seek(film, seconds) || !blood.film_values(film, values, 16) || !blood.film_waves(film, waves, size) || !blood.film_sheet(film, sheet, cells)) {
 			throw new Error('the film stopped');
 		}
 		// The memory can move when it grows, so look at it anew each time.
-		const v = new Float32Array(blood.memory.buffer, values, 14);
+		const v = new Float32Array(blood.memory.buffer, values, 16);
 		return {
 			radius: v[0], y: v[1], stretch: v[2], thread: v[3], threadTop: v[4],
 			light: v[5], crown: [v[6], v[7], v[8], v[9]] as Moment['crown'], beads: v[10],
-			rise: v[11], rest: v[12], done: v[13] > 0,
+			rise: v[11], rest: v[12], window: v[13], say: v[14], done: v[15] > 0,
 			waves: new Float32Array(blood.memory.buffer, waves, size),
 			sheet: new Float32Array(blood.memory.buffer, sheet, cells),
 		};

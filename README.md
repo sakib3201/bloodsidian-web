@@ -19,6 +19,7 @@ npm run check    # types, build, then every page off screen at three widths; pic
 | `src/content/docs/docs/` | the documentation, in Markdown, shown at `/docs/` |
 | `film/` | the film's motion, in Blood: `film.blood` has the drop, splash and rings, `word.blood` the melting name. `film/build.sh` tests it and writes `public/film.wasm`, which is in git |
 | `src/film/` | draws that motion: `liquid.frag.glsl` is the light, `opening.ts` plays it, `letters.ts` fills the tagline |
+| `notes/` | made-up notes. `tools/app-shots.sh` photographs the real app with them, for the window behind the name |
 | `src/styles/tokens.css` | the app's colours and sizes; everything else uses these |
 | `tools/check.mjs` | the check |
 | `tools/film-shots.mjs` | pictures of moments of the film, on two screens; `/?at=2.4` shows one in a browser |

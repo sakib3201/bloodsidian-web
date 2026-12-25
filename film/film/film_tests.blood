@@ -50,9 +50,9 @@ test "the word waits for the drop and then stands" {
     let f = Film.new()
     f.seek(2.2)
     assert f.now().rise == 0.0
-    f.seek(4.6)
+    f.seek(7.3)
     let n = f.now()
-    assert n.rise == 1.0 && n.rest == 1.0
+    assert n.rise == 1.0 && n.rest == 1.0 && n.window == 1.0 && n.say == 1.0
 }
 
 test "the drop touches the surface when the waves start" {

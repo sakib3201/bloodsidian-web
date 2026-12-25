@@ -4,7 +4,7 @@ import { COLS, LANDS, POINTS, REACH, ROWS, TOUCHES, type Moment } from './motion
 
 const CORNERS = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`;
-const NAMES = ['size', 'scale', 'waterline', 'camera', 'drop', 'thread', 'spread', 'crown', 'beads', 'box', 'body', 'hand', 'beat', 'care', 'touches', 'reach', 'waves', 'shape', 'sheet'] as const;
+const NAMES = ['size', 'scale', 'waterline', 'camera', 'drop', 'thread', 'spread', 'crown', 'beads', 'box', 'body', 'hand', 'beat', 'care', 'touches', 'screen', 'risen', 'reach', 'waves', 'shape', 'sheet', 'app'] as const;
 
 /** Where things are, in CSS pixels. */
 export interface Stage {
@@ -14,6 +14,8 @@ export interface Stage {
 	waterline: number;
 	/** The word's sheet in units: left, bottom, width, height. */
 	box: [number, number, number, number];
+	/** The app's window behind the word, the same way. */
+	screen: [number, number, number, number];
 	/** Half the thickness of the word's strokes, in units. */
 	body: number;
 }
@@ -27,6 +29,9 @@ export class Liquid {
 	/** Where the visitor's finger is, in units, and how much liquid gathers there. */
 	hand: [number, number, number] = [0, 0, 0];
 	beat = -9;
+	/** How far the window is moved aside, in units: it is behind, so it moves less than what is in front. */
+	aside = 0;
+	private hasApp = false;
 	/** Small screens and slow devices take fewer steps along each ray. */
 	care: [number, number] = [40, 22];
 	/** Pixels drawn for each CSS pixel. */
@@ -51,12 +56,13 @@ export class Liquid {
 		gl.uniform1i(this.at.waves, 0);
 		gl.uniform1i(this.at.shape, 1);
 		gl.uniform1i(this.at.sheet, 2);
-		for (const unit of [0, 1, 2]) {
+		gl.uniform1i(this.at.app, 3);
+		for (const unit of [0, 1, 2, 3]) {
 			gl.activeTexture(gl.TEXTURE0 + unit);
 			gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, unit ? gl.LINEAR : gl.NEAREST);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, unit === 3 ? gl.LINEAR_MIPMAP_LINEAR : unit ? gl.LINEAR : gl.NEAREST);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, unit ? gl.LINEAR : gl.NEAREST);
 		}
 	}
@@ -76,6 +82,15 @@ export class Liquid {
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, width, height, 0, gl.RG, gl.FLOAT, shape);
 	}
 
+	/** The picture of the app. Until it is there, no window is drawn. */
+	app(picture: HTMLImageElement) {
+		const { gl } = this;
+		gl.activeTexture(gl.TEXTURE3);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+		gl.generateMipmap(gl.TEXTURE_2D);
+		this.hasApp = true;
+	}
+
 	draw(m: Moment, seconds: number) {
 		const { gl, at, stage: s, density } = this;
 		gl.uniform2f(at.size, this.canvas.width, this.canvas.height);
@@ -88,6 +103,8 @@ export class Liquid {
 		gl.uniform4f(at.crown, ...m.crown);
 		gl.uniform1f(at.beads, m.beads);
 		gl.uniform4f(at.box, ...s.box);
+		gl.uniform4f(at.screen, s.screen[0] + this.aside, s.screen[1] - (1 - m.window) * (s.screen[1] + s.screen[3] + 0.05), s.screen[2], s.screen[3]);
+		gl.uniform1f(at.risen, this.hasApp ? m.window : 0);
 		gl.uniform1f(at.body, s.body);
 		gl.uniform3f(at.hand, ...this.hand);
 		gl.uniform1f(at.beat, this.beat);

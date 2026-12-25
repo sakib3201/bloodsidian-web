@@ -1,10 +1,21 @@
 ---
 // The first screen: a drop falls, and its liquid climbs up and hardens into the name. The word melts under the
 // pointer, and the liquid can be touched. The canvas draws the word over the real one. Without scripts, WebGL or motion it is a still page with the same words.
+import { getImage } from 'astro:assets';
+import high from '../assets/app-high.webp';
+import wide from '../assets/app-wide.webp';
 import Letters from './Letters.astro';
+
+const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ src, format: 'webp', quality: 82 })));
 ---
 
 <section class="opening" data-opening>
+	<div class="behind" data-app>
+		<picture>
+			<source media="(max-width: 40rem) and (max-aspect-ratio: 3/4)" srcset={onHigh.src} width={high.width} height={high.height} />
+			<img src={onWide.src} width={wide.width} height={wide.height} alt="" />
+		</picture>
+	</div>
 	<canvas aria-hidden="true"></canvas>
 	<header>
 		<nav aria-label="Main"><a href="/docs/">Documentation</a></nav>
@@ -13,7 +24,7 @@ import Letters from './Letters.astro';
 		<h1 data-word aria-label="Bloodsidian"><span data-part>Blood</span><span data-part>sidian</span></h1>
 	</div>
 	<div class="below">
-		<p class="tagline" data-tagline><Letters text="Blue-blooded knowledge base" /></p>
+		<p class="tagline" data-tagline><Letters text="Knowledge runs in the blood." /></p>
 		<p class="about">A light, native note app for developers. It opens the Markdown notes you already have.</p>
 	</div>
 </section>
@@ -40,6 +51,7 @@ import Letters from './Letters.astro';
 <style>
 	.opening {
 		--rest: 1;
+		--say: 1;
 		position: relative;
 		height: 100svh;
 		min-height: 17rem;
@@ -59,6 +71,27 @@ import Letters from './Letters.astro';
 	}
 	:global([data-film='waiting']) .opening {
 		--rest: 0;
+		--say: 0;
+	}
+	/* The real app, with made-up notes. The canvas draws it as well, standing in the liquid. */
+	.behind {
+		position: absolute;
+		inset: 0 0 41%;
+		overflow: hidden;
+	}
+	.behind img {
+		position: absolute;
+		top: 4.25rem;
+		left: 50%;
+		width: min(84vw, 128svh);
+		height: auto;
+		translate: -50% 0;
+		border-radius: 8px;
+		opacity: 0.55;
+		mask-image: linear-gradient(#000 20%, transparent 62%);
+	}
+	:global([data-film]) .behind {
+		visibility: hidden;
 	}
 	canvas {
 		position: absolute;
@@ -128,17 +161,24 @@ import Letters from './Letters.astro';
 		inset: auto 1.25rem clamp(0.75rem, 6svh, 4rem);
 		text-align: center;
 		text-wrap: balance;
-		opacity: var(--rest);
 	}
 	.tagline {
 		margin: 0;
-		font: 400 min(7.6vw, 11svh, 3.25rem)/1.1 var(--font-display);
+		font: 400 clamp(1.3rem, 0.9rem + 1vw, 1.8rem)/1.2 var(--font-display);
+		letter-spacing: 0.045em;
 		cursor: default;
 	}
+	/* Said letter by letter, each coming out of a blur. */
+	.tagline :global([data-letter]) {
+		--said: clamp(0, (var(--say) * 1.25 - var(--i)) * 4, 1);
+		opacity: var(--said);
+		filter: blur(calc((1 - var(--said)) * 0.3em));
+	}
 	.about {
+		opacity: var(--rest);
 		max-width: 34rem;
 		margin: 0.6rem auto 0;
-		color: var(--text);
-		font-size: 1rem;
+		color: var(--muted);
+		font-size: 0.875rem;
 	}
 </style>

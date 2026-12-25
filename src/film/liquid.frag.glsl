@@ -17,11 +17,14 @@ uniform vec4 box;           // of the word's sheet: left, bottom, width, height
 uniform float body;         // half the thickness of the word's strokes
 uniform vec3 hand;          // where the visitor's finger is, and how much liquid gathers there
 uniform float beat;         // seconds since the heartbeat
+uniform vec4 screen;        // the app's window behind the word: left, bottom, width, height
+uniform float risen;        // how far it has come up, or 0 when there is none
 uniform ivec2 care;         // steps for the word, and for its reflection
 uniform vec3 touches[3];    // where a visitor touched the liquid, and whether that ring still moves
 uniform float reach;        // how far the line of waves goes
 uniform sampler2D waves;    // height and slope, from the middle outwards; one row for the drop and one for each touch
 uniform sampler2D shape;    // distance to the edge of the word, sharp and soft
+uniform sampler2D app;      // the picture of the app, from the top
 uniform sampler2D sheet;    // how the word is pushed, how molten it is, and how far below the climbing front
 out vec4 color;
 
@@ -232,6 +235,24 @@ vec3 wave(vec2 at) {
 	return all;
 }
 
+// The window stands in the liquid behind the word. Its light goes down where the word is, so that the word stays clear.
+const float BEHIND = 1.6;
+vec4 appColor(vec3 p, float blur) {
+	vec2 half_size = screen.zw * 0.5, q = abs(p.xy - screen.xy - half_size) - half_size + 0.07;
+	float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.07;
+	float pixel = 1.2 * (1.0 + BEHIND / camera.y) / scale;
+	float inside = smoothstep(pixel, 0.0, edge);
+	if (inside <= 0.0 || p.y < 0.0) return vec4(0.0);
+	vec2 at = (p.xy - screen.xy) / screen.zw;
+	vec3 c = textureLod(app, vec2(at.x, 1.0 - at.y), log2(float(textureSize(app, 0).x) * pixel / screen.z) * 0.9 - 0.6 + blur).rgb;
+	float word = box.y + box.w - body * 5.0;
+	float light = mix(0.10, 0.62, smoothstep(word * 0.72, word * 1.45, p.y));
+	c = GROUND * 0.9 + max(c - GROUND, 0.0) * vec3(0.72, 0.84, 1.0) * light;
+	// A thin frame that catches the lamp at the top.
+	c += vec3(0.05, 0.08, 0.19) * smoothstep(pixel * 1.1, pixel * 0.3, abs(edge + pixel)) * (0.25 + 0.75 * smoothstep(0.0, screen.y + screen.w, p.y));
+	return vec4(c, inside * smoothstep(0.0, 0.25, risen));
+}
+
 vec3 waterColor(vec3 p, vec3 w, vec3 d) {
 	float r = length(p.xz);
 	vec3 n = normalize(vec3(-w.y, 1.0, -w.z));
@@ -249,13 +270,20 @@ vec3 waterColor(vec3 p, vec3 w, vec3 d) {
 	if (covered > 0.0) seen = mix(seen, dropColor(p + away * (t > 0.0 ? t : near.y), away) * vec3(0.9, 1.2, 1.9), covered);
 	seen *= mirror;
 
+	if (risen > 0.0 && away.z < 0.0 && p.z > -BEHIND) {
+		vec3 hit = p + away * ((p.z + BEHIND) / -away.z);
+		vec4 there = appColor(hit, 2.5 + slope * 8.0);
+		// Only a shimmer: the tagline is said over it.
+		seen += (there.rgb - GROUND * 0.9) * there.a * (mirror * 0.4 + 0.03) * smoothstep(box.y + box.w, 0.0, hit.y);
+	}
+
 	// The word in the liquid.
 	if (away.z < 0.0) {
 		float there = findWord(p, away, care.y, near);
 		float shown = there > 0.0 ? 1.0 : 1.0 - smoothstep(0.0, 2.0 / (scale * camera.y), near.x);
 		if (shown > 0.0) {
 			vec3 hit = p + away * (there > 0.0 ? there : near.y);
-			seen = mix(seen, wordColor(hit, away) * vec3(0.55, 0.75, 1.0), shown * (mirror * 0.6 + 0.36 * exp(-max(hit.y, 0.0) / (body * 3.8))));
+			seen = mix(seen, wordColor(hit, away) * vec3(0.55, 0.75, 1.0), shown * (mirror * 0.6 * exp(-max(hit.y, 0.0) / (body * 9.0)) + 0.36 * exp(-max(hit.y, 0.0) / (body * 3.8))));
 		}
 	}
 
@@ -290,6 +318,13 @@ void main() {
 		// Far away the liquid melts into the dark: there is no hard horizon.
 		c = mix(waterColor(p, w, d), GROUND, smoothstep(0.0, 9.0, water - from.z));
 	}
+	// The window hides the liquid behind it.
+	if (risen > 0.0) {
+		float t = (from.z + BEHIND) / -d.z;
+		vec4 there = appColor(from + d * t, 0.0);
+		if (water < 0.0 || t < water) c = mix(c, there.rgb, there.a);
+	}
+
 	vec2 near;
 	float t = findDrop(from, d, 64, near);
 	if (t > 0.0 && (water < 0.0 || t < water)) c = dropColor(from + d * t, d);

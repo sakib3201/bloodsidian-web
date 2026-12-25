@@ -8,6 +8,8 @@ import { loadMotion, TOUCHES } from './motion';
 const MOST_PIXELS = 1_700_000;
 /** The camera, as the shader has it: its height above the liquid and its distance. */
 const [EYE, FAR] = [1.5, 7.5];
+/** How far the app's window stands behind the word, as the shader has it. */
+const BEHIND = 1.6;
 /** How heavy the word is, from 100 to 900. */
 const WEIGHT = 640;
 /** From one line of the word to the next, as the style sheet has it. */
@@ -19,6 +21,7 @@ export async function playOpening(root: HTMLElement) {
 	const stand = root.querySelector<HTMLElement>('[data-stand]')!;
 	const word = root.querySelector<HTMLElement>('[data-word]')!;
 	const tagline = new Letters(root.querySelector<HTMLElement>('[data-tagline]')!);
+	const picture = root.querySelector<HTMLImageElement>('[data-app] img')!;
 	const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 	const liquid = new Liquid(canvas);
@@ -58,7 +61,12 @@ export async function playOpening(root: HTMLElement) {
 		const wide = Math.max(...text.map((line) => lengthOf(line, fontFamily))) * size;
 		const box: [number, number, number, number] = [-wide / 2 - pad, -pad, wide + pad * 2, tall + pad * 2];
 		liquid.care = width < 700 ? [30, 14] : [40, 22];
-		liquid.arrange({ width, height, scale, waterline, box, body: size * 0.056 });
+		// The window stands farther back, just where the page has its picture.
+		const p = picture.getBoundingClientRect();
+		const away = (FAR + BEHIND) / FAR;
+		const [x0, x1] = [p.left, p.right].map((x) => ((x - width / 2) / scale) * away);
+		const [y0, y1] = [p.bottom, p.top].map((y) => EYE + ((waterline + top - y) / scale - EYE) * away);
+		liquid.arrange({ width, height, scale, waterline, box, screen: [x0, y0, x1 - x0, y1 - y0], body: size * 0.056 });
 		motion.word(...box);
 		em = size;
 		const wanted = `${text} ${size.toFixed(3)}`;
@@ -102,9 +110,13 @@ export async function playOpening(root: HTMLElement) {
 			return 0.7 * Math.exp(-(((t - 0.2) / 0.1) ** 2)) + 0.4 * Math.exp(-(((t - 0.55) / 0.12) ** 2));
 		};
 		const letters = tagline.move(seconds, (at, down) => hand.weight * Math.exp(-(((at - hand.x) ** 2 + (down - hand.y) ** 2) / 70 ** 2)) + pulse(at));
+		// The name floats in front of the window: when the pointer moves, they shift against each other.
+		const goal = over && hand.here ? ((width / 2 - hand.x) / width) * 0.22 : 0;
+		liquid.aside += (goal - liquid.aside) * Math.min(seconds * 4, 1);
 		root.style.setProperty('--rest', now.rest.toFixed(4));
+		root.style.setProperty('--say', now.say.toFixed(4));
 		if (seen) liquid.draw(now, time);
-		return { film: !now.done, more: moves || letters || (over && beat < 1.8) || Math.abs(hand.weight - (hand.here ? 1 : 0)) > 0.01 || near > 0.01 && Math.hypot(hand.vx, hand.vy) > 0.02 };
+		return { film: !now.done, more: moves || letters || Math.abs(goal - liquid.aside) > 0.002 || (over && beat < 1.8) || Math.abs(hand.weight - (hand.here ? 1 : 0)) > 0.01 || near > 0.01 && Math.hypot(hand.vx, hand.vy) > 0.02 };
 	};
 
 	const frame = (ms: number) => {
@@ -156,6 +168,7 @@ export async function playOpening(root: HTMLElement) {
 		over = true;
 		hand.here = false;
 		hand.weight = 0;
+		liquid.aside = 0;
 		beat = 9;
 		liquid.touches.fill(0);
 		tagline.still();
@@ -164,6 +177,14 @@ export async function playOpening(root: HTMLElement) {
 	};
 
 	arrange();
+	// The picture may come later, and changes when a phone is turned.
+	const hang = () => {
+		liquid.app(picture);
+		arrange();
+		if (over && !asked) show(0);
+	};
+	picture.addEventListener('load', hang);
+	if (picture.complete && picture.naturalWidth) hang();
 	page.dataset.film = 'playing';
 	new ResizeObserver(() => {
 		arrange();

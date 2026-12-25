@@ -6,7 +6,7 @@ interface Props {
 const { text } = Astro.props;
 ---
 
-<span class="whole">{text}</span><span aria-hidden="true">{[...text].map((c) => (c === ' ' ? ' ' : <span data-letter>{c}</span>))}</span>
+<span class="whole">{text}</span><span aria-hidden="true">{[...text].map((c, i) => (c === ' ' ? ' ' : <span data-letter style={`--i:${i / text.length}`}>{c}</span>))}</span>
 
 <style>
 	.whole {
