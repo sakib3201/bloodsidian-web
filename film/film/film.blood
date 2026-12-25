@@ -2,12 +2,6 @@
 /// can jump to any moment. One unit is about the width of the drop.
 namespace film
 
-/// The waves are the same all around the place where the drop lands, so one line of heights from there outwards is enough.
-pub const POINTS: u64 = 256
-pub const REACH: f32 = 7.0
-const STEP: f32 = 0.0020833333
-const SPEED: f32 = 1.75
-
 pub const RADIUS: f32 = 0.46
 const HANGS_AT: f32 = 2.05
 const TOP: f32 = 5.0
@@ -24,20 +18,9 @@ const TURNS: f32 = 6.7
 /// When all is there.
 const ENDS: f32 = 9.0
 
-/// How many rings a visitor can have on the liquid at once.
-pub const TOUCHES: u64 = 3
+pub struct Film { time: f32 = 0.0, word: Word }
 
-/// The height and speed of the surface along the line.
-pub struct Waves { height: Vec<f32>, speed: Vec<f32> }
-
-/// A ring that a visitor made. `steps` is how long ago, and nothing before the first one.
-pub struct Touch { waves: Waves, steps: Option<u64> = .None }
-
-pub struct Film { time: f32 = 0.0, steps: u64 = 0, ring: Waves, touches: Vec<Touch>, rest: f32 = 0.0, word: Word }
-
-fn Waves.new() -> Waves { Waves { height: [0.0 for _ in 0..POINTS], speed: [0.0 for _ in 0..POINTS] } }
-
-/// What the page needs to know besides the waves.
+/// What the page needs to know besides the word.
 @derive(Copy)
 pub struct Now {
     /// The middle of the drop, and how much longer than wide it is.
@@ -57,7 +40,7 @@ pub struct Now {
     done: bool
 }
 
-pub fn Film.new() -> Film { Film { ring: Waves.new(), touches: [Touch { waves: Waves.new() } for _ in 0..TOUCHES], word: Word.new() } }
+pub fn Film.new() -> Film { Film { word: Word.new() } }
 
 /// From 0 to 1 between two moments, starting and ending gently.
 fn ease(t: f32, from: f32, to: f32) -> f32 {
@@ -87,7 +70,6 @@ pub fn Film.now(f: Film) -> Now {
     let s = std.num.clamp((t - LANDS) / CROWN, 0.0, 1.0)
     // Thrown up fast, it falls back slowly.
     let tall = if t > LANDS { 1.02 * (s.sqrt() * 3.1415927).sin() } else { 0.0 }
-    let calm = t > ENDS && f.ring.energy() < 0.00012
     Now {
         y, stretch
         thread: if free <= 0.0 { 0.012 + 0.10 * thin * thin } else { 0.012 * std.num.max(1.0 - free * 6.0, 0.0) }
@@ -98,87 +80,12 @@ pub fn Film.now(f: Film) -> Now {
         crown_thick: 0.05 * (1.0 - s) + 0.006, crown_fly: s * s * 0.5
         rise: settle(t, RISES, STANDS), rest: ease(t, ENDS - 1.2, ENDS - 0.3)
         window: settle(t, STANDS - 0.2, HARD + 0.2), say: std.num.clamp((t - SPEAKS) / (TURNS - 0.35 - SPEAKS), 0.0, 1.0), turn: t - TURNS
-        done: calm || t > 14.0
+        done: t > ENDS
     }
 }
 
-pub fn Waves.energy(w: Waves) -> f32 {
-    let most: f32 = 0.0
-    for v in w.speed { most = std.num.max(most, v.abs()) }
-    for h in w.height { most = std.num.max(most, h.abs()) }
-    most * most
-}
-
-/// The push on the middle, some time after something fell in: down first, then the hollow springs back a few times, and
-/// each time sends out a ring.
-fn push_after(since: f32, force: f32, fades: f32) -> f32 {
-    if since > 0.0 { force * (since * 15.0).cos() * (-fades * since).exp() } else { 0.0 }
-}
-
-/// One small step of the wave equation around a point: each place is pulled towards the level of its neighbours.
-fn Waves.step(mut w: Waves, push: f32) {
-    let gap = REACH / POINTS.to_f32()
-    for i in 0..POINTS {
-        let r = (i.to_f32() + 0.5) * gap
-        let h = w.height[i]
-        let inner = if i > 0 { w.height[i - 1] } else { h }
-        let outer = if i + 1 < POINTS { w.height[i + 1] } else { h }
-        // How much the ring outside and the ring inside give, by their length.
-        let bend = ((outer - h) * (r + 0.5 * gap) - (h - inner) * (r - 0.5 * gap)) / (r * gap * gap)
-        let v = w.speed[i]
-        let (vi, vo) = (if i > 0 { w.speed[i - 1] } else { v }, if i + 1 < POINTS { w.speed[i + 1] } else { v })
-        let rub = ((vo - v) * (r + 0.5 * gap) - (v - vi) * (r - 0.5 * gap)) / (r * gap * gap)
-        // Waves die away slowly, and quickly near the end of the line, so that none comes back.
-        let edge = std.num.max(r / REACH - 0.75, 0.0) * 4.0
-        let u = r * r / (RADIUS * RADIUS * 0.42)
-        let a = SPEED * SPEED * bend + 0.006 * rub - (0.55 + 9.0 * edge * edge) * v - 0.5 * h - push * (1.0 - u) * (-u).exp()
-        w.speed[i] = v + a * STEP
-    }
-    for i in 0..POINTS { w.height[i] = w.height[i] + w.speed[i] * STEP }
-}
-
-fn Film.step(mut f: Film) {
-    f.ring.step(push_after(f.time - LANDS, 84.0, 3.1))
-    f.steps += 1
-    f.time = f.steps.to_f32() * STEP
-}
-
-/// A visitor touches the liquid: the ring at this place starts anew.
-pub fn Film.touch(mut f: Film, at: u64) {
-    if at < TOUCHES { f.touches[at] = Touch { waves: Waves.new(), steps: .Some(0) } }
-}
-
-/// Lets the visitors' rings go on for a while. False when all of them are over.
-pub fn Film.flow(mut f: Film, seconds: f32) -> bool {
-    f.rest = std.num.min(f.rest + std.num.max(seconds, 0.0), 0.1)
-    while f.rest >= STEP {
-        f.rest -= STEP
-        for i in 0..TOUCHES {
-            let .Some(n) = f.touches[i].steps else { continue }
-            f.touches[i].waves.step(push_after(n.to_f32() * STEP + STEP, 58.0, 5.0))
-            f.touches[i].steps = .Some(n + 1)
-        }
-    }
-    let moves = f.word.flow(seconds)
-    for i in 0..TOUCHES {
-        let .Some(n) = f.touches[i].steps else { continue }
-        if n > 480 && f.touches[i].waves.energy() < 0.0002 { f.touches[i] = Touch { waves: Waves.new() } } else { moves = true }
-    }
-    moves
-}
-
-/// Goes to a moment. Going back starts again, which takes well under a frame for the first second.
-pub fn Film.seek(mut f: Film, t: f32) {
-    // It stands up to one step after the moment it was asked for, so asking again is not going back.
-    if t < f.time - 1.5 * STEP {
-        f.ring = Waves.new()
-        f.steps = 0
-        f.time = 0.0
-    }
-    let goal = std.num.clamp(t, 0.0, 20.0)
-    // Before the drop lands the surface is still.
-    while f.time < goal { f.step() }
-}
+/// Goes to a moment.
+pub fn Film.seek(mut f: Film, t: f32) { f.time = std.num.clamp(t, 0.0, 20.0) }
 
 @export("film_open")
 pub fn film_open() -> u64 { std.hot.box_new<Film>(Film.new()) }
@@ -215,6 +122,25 @@ pub fn film_word(film: u64, left: f32, bottom: f32, width: f32, height: f32) -> 
     true
 }
 
+/// Which part of the word is stone.
+@export("film_split")
+pub fn film_split(film: u64, across: f32, upward: f32, from: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.across = across
+    f.word.upward = upward
+    f.word.from = from
+    true
+}
+
+@export("film_strike")
+pub fn film_strike(film: u64, x: f32, y: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.strike(x, y)
+    true
+}
+
 @export("film_hand")
 pub fn film_hand(film: u64, x: f32, y: f32, vx: f32, vy: f32, weight: f32) -> bool {
     let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
@@ -240,38 +166,18 @@ pub fn film_shape(ink: [u8], width: u32, height: u32, soft: u32, mut out: [f32])
     true
 }
 
-@export("film_touch")
-pub fn film_touch(film: u64, at: u32) -> bool {
-    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
-    defer { std.hot.box_put<Film>(film, move f) }
-    f.touch(at.to_u64())
-    true
-}
-
 @export("film_flow")
 pub fn film_flow(film: u64, seconds: f32) -> bool {
     let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
     defer { std.hot.box_put<Film>(film, move f) }
-    f.flow(seconds)
+    f.word.flow(seconds)
 }
 
-fn write_waves(w: Waves, from: u64, mut out: [f32]) {
-    let gap = REACH / POINTS.to_f32()
-    for i in 0..POINTS {
-        let inner = w.height[if i > 0 { i - 1 } else { 0 }]
-        let outer = w.height[if i + 1 < POINTS { i + 1 } else { i }]
-        out[from + 2 * i] = w.height[i]
-        out[from + 2 * i + 1] = (outer - inner) / (2.0 * gap)
-    }
-}
-
-/// Writes height and slope of every point, from the middle outwards: first the drop's waves, then those of each touch.
-@export("film_waves")
-pub fn film_waves(film: u64, mut out: [f32]) -> bool {
-    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
-    defer { std.hot.box_put<Film>(film, move f) }
-    if out.len() < POINTS * 2 * (TOUCHES + 1) { return false }
-    write_waves(f.ring, 0, mut out)
-    for i in 0..TOUCHES { write_waves(f.touches[i].waves, POINTS * 2 * (i + 1), mut out) }
+/// The cracks of the floor (`stone.blood`), as four bytes for each place.
+@export("film_cracks")
+pub fn film_cracks(size: u32, mut out: [u8]) -> bool {
+    let n = size.to_u64()
+    if n < 2 || out.len() < n * n * 4 { return false }
+    cracks(n, mut out)
     true
 }

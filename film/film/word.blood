@@ -15,7 +15,9 @@ pub struct Word {
     left: f32 = -1.0, bottom: f32 = 0.0, width: f32 = 2.0, height: f32 = 1.0
     /// How far each place is pushed aside, and how fast it moves.
     x: Vec<f32>, y: Vec<f32>, vx: Vec<f32>, vy: Vec<f32>
-    /// How molten a visitor made it, from 0 to 1.
+    /// The part that is stone is where x * across + y * upward is more than from.
+    across: f32 = 0.0, upward: f32 = 0.0, from: f32 = 0.0
+    /// What a visitor did to it, from 0 to 1: liquid gets hotter there, and stone breaks.
     heat: Vec<f32>
     hand: Hand = Hand {}
     rest: f32 = 0.0
@@ -32,6 +34,29 @@ pub fn Word.new() -> Word {
 
 fn Word.place(w: Word, col: u64, row: u64) -> (f32, f32) {
     (w.left + w.width * (col.to_f32() + 0.5) / COLS.to_f32(), w.bottom + w.height * (row.to_f32() + 0.5) / ROWS.to_f32())
+}
+
+/// Whether a place is stone.
+pub fn Word.stone(w: Word, x: f32, y: f32) -> bool { x * w.across + y * w.upward > w.from }
+
+/// A blow: stone breaks around it at once, and liquid is pushed away from it.
+pub fn Word.strike(mut w: Word, x: f32, y: f32) {
+    for row in 0..ROWS {
+        for col in 0..COLS {
+            let i = row * COLS + col
+            let (px, py) = w.place(col, row)
+            let (dx, dy) = (px - x, py - y)
+            let far = dx * dx + dy * dy
+            if w.stone(px, py) {
+                w.heat[i] = std.num.max(w.heat[i], (-far / 0.40).exp())
+            } else {
+                let push = 9.0 * (-far / 0.22).exp() / (far + 0.05).sqrt()
+                w.vx[i] = w.vx[i] + dx * push
+                w.vy[i] = w.vy[i] + dy * push
+                w.heat[i] = std.num.max(w.heat[i], 0.8 * (-far / 0.15).exp())
+            }
+        }
+    }
 }
 
 /// How high the liquid has climbed at a place: from the middle outwards, in tongues that become even.
@@ -61,7 +86,16 @@ fn Word.step(mut w: Word, dt: f32) {
             let under = if row > 0 { i - COLS } else { i }
             let over = if row + 1 < ROWS { i + COLS } else { i }
             let (x, y, heat) = (w.x[i], w.y[i], w.heat[i])
-            // Molten glass is soft and pulled down by its weight; cold glass is stiff and rings for a moment.
+            if w.stone(px, py) {
+                // Stone does not bend. It breaks quickly and closes slowly.
+                w.vx[i] = 0.0
+                w.vy[i] = 0.0
+                w.x[i] = 0.0
+                w.y[i] = 0.0
+                w.heat[i] = std.num.clamp(heat + (near * 9.0 * (0.75 - std.num.min(heat, 0.75)) - 0.9 * heat) * dt, 0.0, 1.0)
+                continue
+            }
+            // Hot liquid is soft and pulled down by its weight; cooler liquid is stiffer and trembles for a moment.
             let stiff = 230.0 - 150.0 * heat
             let rub = 7.0 + 5.0 * heat
             let ax = 900.0 * (w.x[left] + w.x[right] + w.x[under] + w.x[over] - 4.0 * x) - stiff * x - rub * w.vx[i] + near * (h.vx * 30.0 + dx * 60.0)
@@ -122,7 +156,8 @@ pub fn Word.write(w: Word, t: f32, mut out: [f32]) {
             let (px, py) = w.place(col, row)
             out[4 * i] = w.x[i]
             out[4 * i + 1] = w.y[i]
-            out[4 * i + 2] = std.num.max(w.heat[i], warmth(py, t, tall))
+            // Stone was never warm: there it only says how broken it is.
+            out[4 * i + 2] = if w.stone(px, py) { w.heat[i] } else { std.num.max(w.heat[i], warmth(py, t, tall)) }
             out[4 * i + 3] = front(px, t, tall) - py
         }
     }

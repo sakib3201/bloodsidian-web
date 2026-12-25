@@ -1,8 +1,9 @@
 # bloodsidian-web
 
 The website of [Bloodsidian](../bloodsidian): a homepage with a film drawn by Blood, a demo that runs in the browser, and
-the documentation. So far the film has only its opening: a drop
-falls, throws up a crown, and its liquid climbs up and hardens into the name. All of it is red until the tagline is said, and then turns blue. The name melts under a finger. The demo is not built yet.
+the documentation. So far the film has only its opening: a drop of
+red blood falls on black stone, runs through its cracks and climbs up as the name. "Blood" is liquid and melts under a
+finger; "sidian" is obsidian and breaks. All of it turns blue when the tagline is said. The demo is not built yet.
 
 Needs Node 22.23 or newer.
 
@@ -17,7 +18,7 @@ npm run check    # types, build, then every page off screen at three widths; pic
 |---|---|
 | `src/pages/` | the homepage and other pages of their own |
 | `src/content/docs/docs/` | the documentation, in Markdown, shown at `/docs/` |
-| `film/` | the film's motion, in Blood: `film.blood` has the drop, splash and rings, `word.blood` the melting name. `film/build.sh` tests it and writes `public/film.wasm`, which is in git |
+| `film/` | the film's motion, in Blood: `film.blood` has the drop and the splash, `word.blood` the name, `stone.blood` the cracks of the floor. `film/build.sh` tests it and writes `public/film.wasm`, which is in git |
 | `src/film/` | draws that motion: `liquid.frag.glsl` is the light, `opening.ts` plays it, `letters.ts` fills the tagline |
 | `notes/` | made-up notes. `tools/app-shots.sh` photographs the real app with them, for the window behind the name |
 | `src/styles/tokens.css` | the app's colours and sizes; everything else uses these |

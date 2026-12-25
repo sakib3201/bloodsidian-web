@@ -1,51 +1,5 @@
 namespace film
 
-fn volume(f: Film) -> f32 {
-    let sum: f32 = 0.0
-    for i in 0..POINTS { sum += f.ring.height[i] * (i.to_f32() + 0.5) }
-    sum
-}
-
-fn highest(f: Film) -> f32 {
-    let most: f32 = 0.0
-    for h in f.ring.height { most = std.num.max(most, h.abs()) }
-    most
-}
-
-test "the surface is still until the drop lands, and then it moves" {
-    let f = Film.new()
-    f.seek(BREAKS)
-    assert highest(f) == 0.0
-    f.seek(2.4)
-    assert highest(f) > 0.05
-}
-
-test "waves stay small enough to draw, and come to rest" {
-    let f = Film.new()
-    let most: f32 = 0.0
-    for i in 0..140 {
-        f.seek(i.to_f32() * 0.1)
-        most = std.num.max(most, highest(f))
-    }
-    assert most > 0.1 && most < 0.6
-    assert highest(f) < 0.02 && f.now().done
-}
-
-test "what the drop pushes away does not get lost" {
-    let f = Film.new()
-    f.seek(2.3)
-    assert volume(f).abs() < 6.0
-}
-
-test "going back gives the same picture as going there directly" {
-    let f = Film.new()
-    f.seek(4.0)
-    f.seek(2.5)
-    let g = Film.new()
-    g.seek(2.5)
-    for i in 0..POINTS { assert f.ring.height[i] == g.ring.height[i] }
-}
-
 test "the word waits for the drop and then stands" {
     let f = Film.new()
     f.seek(2.2)
@@ -55,32 +9,8 @@ test "the word waits for the drop and then stands" {
     assert n.rise == 1.0 && n.rest == 1.0 && n.window == 1.0 && n.say == 1.0
 }
 
-test "the drop touches the surface when the waves start" {
+test "the drop touches the floor when it lands" {
     assert (drop_at(LANDS) - RADIUS).abs() < 0.12
-}
-
-test "a touch sends out a ring of its own, which ends, and leaves the film alone" {
-    let f = Film.new()
-    assert !f.flow(0.05)
-    f.touch(1)
-    let most: f32 = 0.0
-    let times: u64 = 0
-    while f.flow(0.05) && times < 400 {
-        for h in f.touches[1].waves.height { most = std.num.max(most, h.abs()) }
-        times += 1
-    }
-    assert most > 0.04 && most < 0.5
-    assert times > 20 && times < 300
-    assert highest(f) == 0.0
-}
-
-test "asking for the same moment again does not start over" {
-    let f = Film.new()
-    f.seek(3.1)
-    let steps = f.steps
-    f.ring.height[200] = 0.25
-    f.seek(3.1)
-    assert f.steps == steps && f.ring.height[200] == 0.25
 }
 
 test "distances are below zero inside, above outside, and right" {
@@ -125,4 +55,39 @@ test "the blood turns blue only after the tagline is said" {
     assert n.say == 1.0 && n.turn < 0.0 && !n.done
     f.seek(TURNS + 0.1)
     assert f.now().turn > 0.0
+}
+
+test "stone breaks and heals, but never bends" {
+    let w = Word.new()
+    w.across = 1.0
+    w.strike(0.5, 0.5)
+    w.hand = Hand { x: 0.5, y: 0.5, vx: 3.0, vy: 0.0, weight: 1.0 }
+    for _ in 0..6 { assert w.flow(0.05) }
+    let broken: f32 = 0.0
+    for row in 0..ROWS {
+        for col in COLS / 2..COLS {
+            let i = row * COLS + col
+            assert w.x[i] == 0.0 && w.y[i] == 0.0
+            broken = std.num.max(broken, w.heat[i])
+        }
+    }
+    assert broken > 0.6
+    w.hand = Hand {}
+    let times: u64 = 0
+    while w.flow(0.05) && times < 400 { times += 1 }
+    assert times < 200 && w.unrest() == 0.0
+}
+
+test "the cracks of the floor repeat without a seam" {
+    let out = [0u8 for _ in 0..32400u64]
+    cracks(90, mut out)
+    let thin: u64 = 0
+    for i in 0..90 {
+        // From one edge to the opposite one is as small a step as between any two neighbours.
+        let (a, b) = (out[4 * (i * 90)].to_f32(), out[4 * (i * 90 + 89)].to_f32())
+        assert (a - b).abs() < 50.0
+        for j in 0..90 { if out[4 * (i * 90 + j)] < 20 { thin += 1 } }
+    }
+    // Cracks are there, and are thin.
+    assert thin > 300 && thin < 2500
 }

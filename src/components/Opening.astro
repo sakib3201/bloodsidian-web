@@ -1,13 +1,14 @@
 ---
-// The first screen: a drop of red blood falls, climbs up and hardens into the name, and turns
-// blue when the tagline is said. The word melts under the
-// pointer, and the liquid can be touched. The canvas draws the word over the real one. Without scripts, WebGL or motion it is a still page with the same words.
+// The first screen: a drop of red blood falls on black stone, runs through its cracks and climbs up as the name: Blood is
+// liquid, sidian is obsidian. It turns blue when the tagline is said. Under the pointer, Blood melts and sidian breaks. The canvas draws the word over the real one. Without scripts, WebGL or motion it is a still page with the same words.
 import { getImage } from 'astro:assets';
+import highRed from '../assets/app-high-red.webp';
 import high from '../assets/app-high.webp';
+import wideRed from '../assets/app-wide-red.webp';
 import wide from '../assets/app-wide.webp';
 import Letters from './Letters.astro';
 
-const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ src, format: 'webp', quality: 82 })));
+const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRed, highRed].map((src) => getImage({ src, format: 'webp', quality: 82 })));
 ---
 
 <section class="opening" data-opening>
@@ -15,6 +16,10 @@ const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ 
 		<picture>
 			<source media="(max-width: 40rem) and (max-aspect-ratio: 3/4)" srcset={onHigh.src} width={high.width} height={high.height} />
 			<img src={onWide.src} width={wide.width} height={wide.height} alt="" />
+		</picture>
+		<picture class="red">
+			<source media="(max-width: 40rem) and (max-aspect-ratio: 3/4)" srcset={redHigh.src} width={high.width} height={high.height} />
+			<img src={redWide.src} width={wide.width} height={wide.height} alt="" />
 		</picture>
 	</div>
 	<canvas aria-hidden="true"></canvas>
@@ -76,7 +81,7 @@ const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ 
 		--rest: 0;
 		--say: 0;
 	}
-	/* The real app, with made-up notes. The canvas draws it as well, standing in the liquid. */
+	/* The real app, with made-up notes: a still picture behind the canvas, which is empty there. */
 	.behind {
 		position: absolute;
 		inset: 0 0 41%;
@@ -89,11 +94,24 @@ const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ 
 		width: min(84vw, 128svh);
 		height: auto;
 		translate: -50% 0;
-		border-radius: 8px;
-		opacity: 0.55;
-		mask-image: linear-gradient(#000 20%, transparent 62%);
 	}
-	:global([data-film]) .behind {
+	/* While the film plays it rises from the floor. It is red like the blood, until that turns blue. */
+	:global([data-film]) .behind picture {
+		display: block;
+		height: 100%;
+		will-change: transform;
+		transform: translate(calc(var(--aside, 0) * 1px), calc((1 - var(--window, 0)) * 105%));
+	}
+	.behind .red {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		transition: opacity 900ms 250ms var(--ease);
+	}
+	:global([data-blood='red']) .behind .red {
+		opacity: 1;
+	}
+	:global([data-film='waiting']) .behind {
 		visibility: hidden;
 	}
 	canvas {

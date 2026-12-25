@@ -8,6 +8,8 @@
   the page. Without motion or WebAssembly, still pictures take its place.
 - **The name** is a normal heading; the canvas draws over it. When the font, `WEIGHT` or `LINE` change, change them in
   `src/components/Opening.astro` and `src/film/opening.ts` together.
+- **Speed:** the picture is drawn in parts (`PARTS` in `src/film/liquid.ts`), each with a small program and only where it
+  can be. The app behind the name is a still picture; `tools/app-shots.sh` bakes its fade. Measure after every change.
 - **Colours and fonts** come from `src/styles/tokens.css`, which repeats the app's values.
 - **Only true statements** about the app: check them in `../bloodsidian/README.md`.
 - **Never copy text or pictures from the real vault.** Use made-up notes, such as those in `../bloodsidian/testdata/vault/`.

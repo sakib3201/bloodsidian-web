@@ -1,15 +1,17 @@
-// Plays the opening once, and then lets visitors touch the word and the liquid. The page is complete without it: any
+// Plays the opening once, and then lets visitors touch the word and the floor. The page is complete without it: any
 // trouble here just shows the still page.
 import { Letters } from './letters';
-import { Liquid } from './liquid';
-import { loadMotion, TOUCHES } from './motion';
+import { FADED, Liquid, TOUCHES } from './liquid';
+import { loadMotion } from './motion';
 
 /** How many pixels are drawn at most. Slow devices get fewer, step by step. */
 const MOST_PIXELS = 1_700_000;
 /** The camera, as the shader has it: its height above the liquid and its distance. */
 const [EYE, FAR] = [1.5, 7.5];
-/** How far the app's window stands behind the word, as the shader has it. */
+/** How far behind the word the floor ends, as the shader has it: there stands the picture of the app. */
 const BEHIND = 1.6;
+/** When the splash is over, in seconds. */
+const SPLASHED = 3.15;
 /** How heavy the word is, from 100 to 900. */
 const WEIGHT = 640;
 /** From one line of the word to the next, as the style sheet has it. */
@@ -21,7 +23,7 @@ export async function playOpening(root: HTMLElement) {
 	const stand = root.querySelector<HTMLElement>('[data-stand]')!;
 	const word = root.querySelector<HTMLElement>('[data-word]')!;
 	const tagline = new Letters(root.querySelector<HTMLElement>('[data-tagline]')!);
-	const picture = root.querySelector<HTMLImageElement>('[data-app] img')!;
+	const picture = root.querySelector<HTMLElement>('[data-app]')!;
 	const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 	const liquid = new Liquid(canvas);
@@ -44,6 +46,11 @@ export async function playOpening(root: HTMLElement) {
 	let turn = 0;
 	/** The heartbeat that turns the blood blue has sent out its ring. */
 	let beaten = false;
+	/** How far the picture of the app is moved aside, in pixels: it is farther away, so it moves less. */
+	let aside = 0;
+	/** Nothing moves but the light in the cracks, which needs only every second frame. */
+	let idle = false;
+	let seen = true;
 
 	const arrange = () => {
 		const r = root.getBoundingClientRect();
@@ -60,14 +67,14 @@ export async function playOpening(root: HTMLElement) {
 		const pad = 0.3 * size;
 		const wide = Math.max(...text.map((line) => lengthOf(line, fontFamily))) * size;
 		const box: [number, number, number, number] = [-wide / 2 - pad, -pad, wide + pad * 2, tall + pad * 2];
-		liquid.care = width < 700 ? [30, 14] : [40, 22];
-		// The window stands farther back, just where the page has its picture.
-		const p = picture.getBoundingClientRect();
-		const away = (FAR + BEHIND) / FAR;
-		const [x0, x1] = [p.left, p.right].map((x) => ((x - width / 2) / scale) * away);
-		const [y0, y1] = [p.bottom, p.top].map((y) => EYE + ((waterline + top - y) / scale - EYE) * away);
-		liquid.arrange({ width, height, scale, waterline, box, screen: [x0, y0, x1 - x0, y1 - y0], body: size * 0.056 });
+		// Blood is liquid and sidian is stone: beside each other, or one above the other.
+		const between = (lengthOf(lines[0], fontFamily) - wide / size / 2) * size;
+		const split: [number, number, number] = two ? [0, -1, -0.68 * size] : [1, 0, between];
+		liquid.care = width < 700 ? 28 : 36;
+		picture.style.height = `${waterline - EYE * (1 - FAR / (FAR + BEHIND)) * scale}px`;
+		liquid.arrange({ width, height, scale, waterline, box, split, body: size * 0.056 });
 		motion.word(...box);
+		motion.split(...split);
 		em = size;
 		const wanted = `${text} ${size.toFixed(3)}`;
 		if (wanted !== made) {
@@ -80,8 +87,15 @@ export async function playOpening(root: HTMLElement) {
 		}
 	};
 
+	/** Tells the style sheet a number, when it is a new one. */
+	const told: Record<string, string> = {};
+	const tell = (name: string, value: number) => {
+		const text = value.toFixed(3);
+		if (told[name] !== text) root.style.setProperty(name, (told[name] = text));
+	};
+
 	/** Draws one frame. */
-	const show = (seconds: number, seen = true) => {
+	const show = (seconds: number) => {
 		hand.weight += ((hand.here ? 1 : 0) - hand.weight) * Math.min(seconds * 8, 1);
 		if (seconds > 0) {
 			// A little behind the finger, as thick liquid is.
@@ -100,14 +114,14 @@ export async function playOpening(root: HTMLElement) {
 		motion.hand(x, y, hand.vx, hand.vy, near);
 		liquid.hand = [x, y, near];
 		const moves = motion.flow(seconds);
-		if (!moves) liquid.touches.forEach((_, i) => i % 3 === 2 && (liquid.touches[i] = 0));
+		for (let i = 2; i < TOUCHES * 3; i += 3) liquid.touches[i] = Math.min(liquid.touches[i] + seconds, FADED);
+		liquid.clock += seconds;
 		const now = motion.at(time);
 		if (now.turn > 0 && !beaten) {
 			beaten = true;
 			page.dataset.blood = 'blue';
 			if (seconds > 0) {
-				liquid.touches.set([0, 0.25, 1], 0);
-				motion.touch(0);
+				liquid.touches.set([0, 0.25, 0], 0);
 				turn = 1;
 			}
 		}
@@ -118,27 +132,39 @@ export async function playOpening(root: HTMLElement) {
 		};
 		const letters = tagline.move(seconds, (at, down) => hand.weight * Math.exp(-(((at - hand.x) ** 2 + (down - hand.y) ** 2) / 70 ** 2)) + pulse(at));
 		// The name floats in front of the window: when the pointer moves, they shift against each other.
-		const goal = over && hand.here ? ((width / 2 - hand.x) / width) * 0.22 : 0;
-		liquid.aside += (goal - liquid.aside) * Math.min(seconds * 4, 1);
-		root.style.setProperty('--rest', now.rest.toFixed(4));
-		root.style.setProperty('--say', now.say.toFixed(4));
-		if (seen) liquid.draw(now, time);
-		return { film: !now.done, more: moves || letters || Math.abs(goal - liquid.aside) > 0.002 || Math.abs(hand.weight - (hand.here ? 1 : 0)) > 0.01 || near > 0.01 && Math.hypot(hand.vx, hand.vy) > 0.02 };
+		const goal = over && hand.here ? ((width / 2 - hand.x) / width) * 0.12 * scale : 0;
+		aside += (goal - aside) * Math.min(seconds * 4, 1);
+		tell('--rest', now.rest);
+		tell('--say', now.say);
+		tell('--window', now.window);
+		tell('--aside', aside);
+		liquid.draw(now, time);
+		return { film: !now.done, more: moves || letters || Math.abs(goal - aside) > 0.1 || Math.abs(hand.weight - (hand.here ? 1 : 0)) > 0.01 || near > 0.01 && Math.hypot(hand.vx, hand.vy) > 0.02 };
 	};
 
 	const frame = (ms: number) => {
 		asked = 0;
 		const gap = last ? ms - last : 16;
+		if (idle && last && gap < 30) return next();
 		const seconds = Math.min(gap / 1000, 0.05);
 		last = ms;
+		const before = time;
 		if (!over) time += seconds * pace;
-		// Eight slow frames in a row: draw fewer pixels.
-		slow.push(gap);
-		if (slow.length >= 8) {
-			const usual = slow.toSorted((a, b) => a - b)[4];
+		// The splash is the hardest to draw. After it there is time for all pixels again.
+		if (before < SPLASHED && time >= SPLASHED && quality < 1) {
+			quality = 1;
 			slow.length = 0;
-			if (usual > 21 && quality > 0.4) {
-				quality *= 0.8;
+			arrange();
+		}
+		slow.push(gap);
+		if (slow.length >= 24) {
+			const usual = slow.toSorted((a, b) => a - b)[12];
+			slow.length = 0;
+			// Even the light alone is too much for this device: let it stand still.
+			if (idle && usual > 48) return;
+			// Most of 24 frames were late: draw fewer pixels, but never so few that it looks blurred.
+			if (!idle && usual > 21 && quality > 0.7) {
+				quality *= 0.88;
 				arrange();
 			}
 		}
@@ -146,17 +172,23 @@ export async function playOpening(root: HTMLElement) {
 		if (!moves.film && !over) {
 			over = true;
 			page.dataset.film = 'over';
+			// What was too much for the film may be easy for the still name.
+			quality = 1;
 		}
-		if (!over || moves.more) next();
-		else rest();
+		if (over && !moves.more !== idle) {
+			idle = !idle;
+			slow.length = 0;
+			// There is time for all pixels now.
+			if (idle) sharpen();
+		}
+		next();
 	};
-	const next = () => (asked ||= requestAnimationFrame(frame));
-	// Nothing moves: no more frames until somebody touches something. The last picture gets all its pixels.
-	const rest = () => {
-		last = 0;
-		slow.length = 0;
+	const next = () => {
+		if (seen && !calm.matches) asked ||= requestAnimationFrame(frame);
+	};
+	const sharpen = () => {
+		if (liquid.density >= Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / (width * height)))) return;
 		const reduced = quality;
-		if (reduced === 1) return;
 		quality = 1;
 		arrange();
 		show(0);
@@ -164,8 +196,14 @@ export async function playOpening(root: HTMLElement) {
 		quality = reduced;
 	};
 	const wake = () => {
-		if (calm.matches || !over || asked) return;
-		if (quality < 1) arrange();
+		if (calm.matches || !over) return;
+		if (idle) {
+			// The pauses of a resting picture are not slowness.
+			slow.length = 0;
+			last = 0;
+			if (quality < 1) arrange();
+		}
+		idle = false;
 		next();
 	};
 	const toEnd = () => {
@@ -175,22 +213,15 @@ export async function playOpening(root: HTMLElement) {
 		over = true;
 		hand.here = false;
 		hand.weight = 0;
-		liquid.aside = 0;
-		liquid.touches.fill(0);
+		aside = 0;
+		liquid.touches.fill(FADED);
 		tagline.still();
 		show(0);
 		page.dataset.film = 'over';
 	};
 
+	liquid.floor(motion.cracks(512), 512);
 	arrange();
-	// The picture may come later, and changes when a phone is turned.
-	const hang = () => {
-		liquid.app(picture);
-		arrange();
-		if (over && !asked) show(0);
-	};
-	picture.addEventListener('load', hang);
-	if (picture.complete && picture.naturalWidth) hang();
 	page.dataset.film = 'playing';
 	page.dataset.blood ??= 'red';
 	new ResizeObserver(() => {
@@ -198,6 +229,12 @@ export async function playOpening(root: HTMLElement) {
 		tagline.measure();
 		show(0);
 		wake();
+	}).observe(root);
+	// Nothing is drawn while it is scrolled away.
+	new IntersectionObserver(([entry]) => {
+		seen = entry.isIntersecting;
+		last = 0;
+		if (seen && over) next();
 	}).observe(root);
 	// Coming back to the page goes on where it was.
 	document.addEventListener('visibilitychange', () => (last = 0));
@@ -230,12 +267,16 @@ export async function playOpening(root: HTMLElement) {
 	root.addEventListener('pointerdown', (e) => {
 		if (!over || calm.matches || (e.target as Element).closest('a')) return;
 		follow(e);
-		// Through the pixel down to the liquid. Above the waterline, the ring starts under the word.
+		const [left, bottom, w, h] = liquid.stage.box;
+		const pad = em * 0.25;
+		const up = (waterline + top - hand.y) / scale;
+		const across = (hand.x - width / 2) / scale;
+		if (across > left + pad && across < left + w - pad && up > 0 && up < bottom + h - pad) motion.strike(across, up);
+		// Through the pixel down to the floor. Above it, the light starts under the word.
 		const x = (hand.x - width / 2) / scale;
 		const y = (waterline + top - hand.y) / scale;
 		const way = y < 0 ? EYE / (EYE - y) : 1;
-		liquid.touches.set([x * way, FAR * (1 - way), 1], turn * 3);
-		motion.touch(turn);
+		liquid.touches.set([x * way, FAR * (1 - way), 0], turn * 3);
 		turn = (turn + 1) % TOUCHES;
 	});
 
@@ -243,7 +284,7 @@ export async function playOpening(root: HTMLElement) {
 	const moment = Number(new URLSearchParams(location.search).get('at'));
 	if (calm.matches) toEnd();
 	else if (moment > 0) {
-		time = moment;
+		time = liquid.clock = moment;
 		show(0);
 	} else next();
 }
