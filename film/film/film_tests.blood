@@ -50,7 +50,7 @@ test "the word waits for the drop and then stands" {
     let f = Film.new()
     f.seek(2.2)
     assert f.now().rise == 0.0
-    f.seek(7.3)
+    f.seek(9.0)
     let n = f.now()
     assert n.rise == 1.0 && n.rest == 1.0 && n.window == 1.0 && n.say == 1.0
 }
@@ -116,4 +116,13 @@ test "the word starts below the surface and ends whole and hard" {
         assert front(x, STANDS + 0.9, 1.5) > 1.6
     }
     assert warmth(0.0, RISES, 1.5) == 1.0 && warmth(0.0, HARD, 1.5) == 0.0
+}
+
+test "the blood turns blue only after the tagline is said" {
+    let f = Film.new()
+    f.seek(TURNS - 0.1)
+    let n = f.now()
+    assert n.say == 1.0 && n.turn < 0.0 && !n.done
+    f.seek(TURNS + 0.1)
+    assert f.now().turn > 0.0
 }

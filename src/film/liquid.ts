@@ -4,7 +4,7 @@ import { COLS, LANDS, POINTS, REACH, ROWS, TOUCHES, type Moment } from './motion
 
 const CORNERS = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`;
-const NAMES = ['size', 'scale', 'waterline', 'camera', 'drop', 'thread', 'spread', 'crown', 'beads', 'box', 'body', 'hand', 'beat', 'care', 'touches', 'screen', 'risen', 'reach', 'waves', 'shape', 'sheet', 'app'] as const;
+const NAMES = ['size', 'scale', 'waterline', 'camera', 'drop', 'thread', 'spread', 'crown', 'beads', 'box', 'body', 'hand', 'turn', 'care', 'touches', 'screen', 'risen', 'reach', 'waves', 'shape', 'sheet', 'app'] as const;
 
 /** Where things are, in CSS pixels. */
 export interface Stage {
@@ -28,7 +28,6 @@ export class Liquid {
 	readonly touches = new Float32Array(TOUCHES * 3);
 	/** Where the visitor's finger is, in units, and how much liquid gathers there. */
 	hand: [number, number, number] = [0, 0, 0];
-	beat = -9;
 	/** How far the window is moved aside, in units: it is behind, so it moves less than what is in front. */
 	aside = 0;
 	private hasApp = false;
@@ -107,7 +106,7 @@ export class Liquid {
 		gl.uniform1f(at.risen, this.hasApp ? m.window : 0);
 		gl.uniform1f(at.body, s.body);
 		gl.uniform3f(at.hand, ...this.hand);
-		gl.uniform1f(at.beat, this.beat);
+		gl.uniform1f(at.turn, m.turn);
 		gl.uniform2i(at.care, ...this.care);
 		gl.uniform3fv(at.touches, this.touches);
 		gl.uniform1f(at.reach, REACH);

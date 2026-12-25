@@ -16,7 +16,7 @@ uniform float beads;        // how far the beads of the splash have flown off
 uniform vec4 box;           // of the word's sheet: left, bottom, width, height
 uniform float body;         // half the thickness of the word's strokes
 uniform vec3 hand;          // where the visitor's finger is, and how much liquid gathers there
-uniform float beat;         // seconds since the heartbeat
+uniform float turn;         // seconds since the heartbeat that turns the blood blue, below zero before
 uniform vec4 screen;        // the app's window behind the word: left, bottom, width, height
 uniform float risen;        // how far it has come up, or 0 when there is none
 uniform ivec2 care;         // steps for the word, and for its reflection
@@ -204,7 +204,7 @@ vec3 wordColor(vec3 p, vec3 d) {
 	vec3 cold = mix(vec3(0.010, 0.032, 0.21), vec3(0.42, 0.58, 1.0), face) + vec3(0.02, 0.12, 0.80) * (0.42 * gathered + 0.22 * low);
 	vec3 c = mix(cold, molten, smoothstep(0.0, 0.6, heat));
 	// The heartbeat runs through it from the middle.
-	float t = beat - abs(p.x) * 0.13;
+	float t = turn - abs(p.x) * 0.13;
 	c += BLUE * (0.95 * exp(-pow((t - 0.2) / 0.10, 2.0)) + 0.55 * exp(-pow((t - 0.55) / 0.12, 2.0)));
 	vec3 back = reflect(d, n);
 	c += studio(back) * vec3(0.66, 0.80, 1.0) * (mirror + mix(0.05, 0.06, heat));
@@ -296,6 +296,23 @@ vec3 waterColor(vec3 p, vec3 w, vec3 d) {
 	return GROUND + (body - GROUND) * drop.w + seen;
 }
 
+// The same light as if the liquid were red blood. White stays white, and the darker blue is, the deeper the red.
+vec3 asRed(vec3 c) {
+	float pale = clamp(c.r / max(c.b, 1e-4), 0.0, 1.0);
+	return vec3(c.b * 0.86, c.r * pow(pale, 1.7) * vec2(0.92, 1.0));
+}
+
+// How blue the blood already is at a place on the picture: it spreads from under the word, like a ring in the liquid, and
+// runs ahead in some places. The second number is 1 where it is turning right now.
+vec2 turned(vec2 at) {
+	at.y *= at.y < 0.0 ? 2.2 : 1.25;
+	float r = length(at), a = atan(at.y, at.x);
+	r += 0.16 * sin(a * 5.0 + 0.8) + 0.10 * sin(a * 11.0 - r * 3.0) + 0.05 * sin(a * 23.0 + r * 7.0);
+	float front = turn <= 0.0 ? -1.0 : -0.4 + 1.6 * turn + 2.6 * turn * turn;
+	float blue = smoothstep(0.45, -0.45, r - front);
+	return vec2(blue, 4.0 * blue * (1.0 - blue));
+}
+
 float noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
 void main() {
@@ -338,6 +355,12 @@ void main() {
 	if (water < 0.0 || (t > 0.0 ? t : near.y) < water) {
 		float shown = t > 0.0 ? 1.0 : 1.0 - smoothstep(0.0, 1.4 / (scale * from.z), near.x);
 		if (shown > 0.0) c = mix(c, wordColor(from + d * (t > 0.0 ? t : near.y), d), shown);
+	}
+
+	if (turn < 9.0) {
+		vec2 blue = turned(vec2(pixel.x - size.x * 0.5, waterline - pixel.y) / scale);
+		// Where it turns it glows for a moment.
+		c = mix(asRed(c), c, blue.x) + max(c - GROUND * 1.2, 0.0) * blue.y * vec3(0.9, 0.5, 1.1);
 	}
 
 	c = c / (1.0 + max(c - 0.75, 0.0));

@@ -18,8 +18,11 @@ const PULL: f32 = 13.0
 pub const LANDS: f32 = 2.16
 /// How long the crown of the splash stands.
 const CROWN: f32 = 0.95
-/// When the tagline is said, and all is there.
-const SAID: f32 = 7.2
+/// The tagline is said between these two. Then the heart beats, and the red blood turns blue.
+const SPEAKS: f32 = 5.2
+const TURNS: f32 = 6.7
+/// When all is there.
+const ENDS: f32 = 9.0
 
 /// How many rings a visitor can have on the liquid at once.
 pub const TOUCHES: u64 = 3
@@ -48,6 +51,8 @@ pub struct Now {
     rise: f32, rest: f32
     /// How far the app's window has come up behind the word, and how much of the tagline is said.
     window: f32, say: f32
+    /// Seconds since the blood began to turn blue, below zero before.
+    turn: f32
     /// Nothing moves any more.
     done: bool
 }
@@ -82,7 +87,7 @@ pub fn Film.now(f: Film) -> Now {
     let s = std.num.clamp((t - LANDS) / CROWN, 0.0, 1.0)
     // Thrown up fast, it falls back slowly.
     let tall = if t > LANDS { 1.02 * (s.sqrt() * 3.1415927).sin() } else { 0.0 }
-    let calm = t > SAID && f.ring.energy() < 0.00012
+    let calm = t > ENDS && f.ring.energy() < 0.00012
     Now {
         y, stretch
         thread: if free <= 0.0 { 0.012 + 0.10 * thin * thin } else { 0.012 * std.num.max(1.0 - free * 6.0, 0.0) }
@@ -91,8 +96,8 @@ pub fn Film.now(f: Film) -> Now {
         light: ease(t, 0.05, 1.1)
         crown_low: 0.36 + 0.62 * s.sqrt(), crown_high: 0.44 + 0.98 * s.sqrt(), crown_tall: std.num.max(tall, 0.0)
         crown_thick: 0.05 * (1.0 - s) + 0.006, crown_fly: s * s * 0.5
-        rise: settle(t, RISES, STANDS), rest: ease(t, SAID - 0.7, SAID)
-        window: settle(t, STANDS - 0.2, HARD + 0.2), say: std.num.clamp((t - HARD + 0.35) / (SAID - HARD - 0.1), 0.0, 1.0)
+        rise: settle(t, RISES, STANDS), rest: ease(t, ENDS - 1.2, ENDS - 0.3)
+        window: settle(t, STANDS - 0.2, HARD + 0.2), say: std.num.clamp((t - SPEAKS) / (TURNS - 0.35 - SPEAKS), 0.0, 1.0), turn: t - TURNS
         done: calm || t > 14.0
     }
 }
@@ -186,15 +191,15 @@ pub fn film_seek(film: u64, seconds: f32) -> bool {
     true
 }
 
-/// Writes `Now` as sixteen numbers, the drop's radius first.
+/// Writes `Now` as seventeen numbers, the drop's radius first.
 @export("film_values")
 pub fn film_values(film: u64, mut out: [f32]) -> bool {
     let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
     defer { std.hot.box_put<Film>(film, move f) }
-    if out.len() < 16 { return false }
+    if out.len() < 17 { return false }
     let n = f.now()
-    let all: [f32; 16] = [RADIUS, n.y, n.stretch, n.thread, n.thread_top, n.light, n.crown_low, n.crown_high, n.crown_tall, n.crown_thick, n.crown_fly, n.rise, n.rest, n.window, n.say, if n.done { 1.0 } else { 0.0 }]
-    for i in 0..16 { out[i] = all[i] }
+    let all: [f32; 17] = [RADIUS, n.y, n.stretch, n.thread, n.thread_top, n.light, n.crown_low, n.crown_high, n.crown_tall, n.crown_thick, n.crown_fly, n.rise, n.rest, n.window, n.say, n.turn, if n.done { 1.0 } else { 0.0 }]
+    for i in 0..17 { out[i] = all[i] }
     true
 }
 

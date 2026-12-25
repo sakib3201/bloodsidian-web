@@ -42,8 +42,8 @@ export async function playOpening(root: HTMLElement) {
 	/** The pointer in the window, how fast it moves, and how much it counts: it fades in and out. */
 	const hand = { x: 0, y: 0, vx: 0, vy: 0, oldX: 0, oldY: 0, here: false, weight: 0 };
 	let turn = 0;
-	/** Seconds since the one heartbeat after the film. */
-	let beat = -0.9;
+	/** The heartbeat that turns the blood blue has sent out its ring. */
+	let beaten = false;
 
 	const arrange = () => {
 		const r = root.getBoundingClientRect();
@@ -102,11 +102,18 @@ export async function playOpening(root: HTMLElement) {
 		const moves = motion.flow(seconds);
 		if (!moves) liquid.touches.forEach((_, i) => i % 3 === 2 && (liquid.touches[i] = 0));
 		const now = motion.at(time);
-		if (over) beat += seconds;
-		liquid.beat = beat;
+		if (now.turn > 0 && !beaten) {
+			beaten = true;
+			page.dataset.blood = 'blue';
+			if (seconds > 0) {
+				liquid.touches.set([0, 0.25, 1], 0);
+				motion.touch(0);
+				turn = 1;
+			}
+		}
 		// The tagline takes part in the heartbeat: a strong beat and a weak one, from the middle outwards.
 		const pulse = (at: number) => {
-			const t = beat - (Math.abs(at - width / 2) / scale) * 0.13 - 0.08;
+			const t = now.turn - (Math.abs(at - width / 2) / scale) * 0.13 - 0.08;
 			return 0.7 * Math.exp(-(((t - 0.2) / 0.1) ** 2)) + 0.4 * Math.exp(-(((t - 0.55) / 0.12) ** 2));
 		};
 		const letters = tagline.move(seconds, (at, down) => hand.weight * Math.exp(-(((at - hand.x) ** 2 + (down - hand.y) ** 2) / 70 ** 2)) + pulse(at));
@@ -116,7 +123,7 @@ export async function playOpening(root: HTMLElement) {
 		root.style.setProperty('--rest', now.rest.toFixed(4));
 		root.style.setProperty('--say', now.say.toFixed(4));
 		if (seen) liquid.draw(now, time);
-		return { film: !now.done, more: moves || letters || Math.abs(goal - liquid.aside) > 0.002 || (over && beat < 1.8) || Math.abs(hand.weight - (hand.here ? 1 : 0)) > 0.01 || near > 0.01 && Math.hypot(hand.vx, hand.vy) > 0.02 };
+		return { film: !now.done, more: moves || letters || Math.abs(goal - liquid.aside) > 0.002 || Math.abs(hand.weight - (hand.here ? 1 : 0)) > 0.01 || near > 0.01 && Math.hypot(hand.vx, hand.vy) > 0.02 };
 	};
 
 	const frame = (ms: number) => {
@@ -169,7 +176,6 @@ export async function playOpening(root: HTMLElement) {
 		hand.here = false;
 		hand.weight = 0;
 		liquid.aside = 0;
-		beat = 9;
 		liquid.touches.fill(0);
 		tagline.still();
 		show(0);
@@ -186,6 +192,7 @@ export async function playOpening(root: HTMLElement) {
 	picture.addEventListener('load', hang);
 	if (picture.complete && picture.naturalWidth) hang();
 	page.dataset.film = 'playing';
+	page.dataset.blood ??= 'red';
 	new ResizeObserver(() => {
 		arrange();
 		tagline.measure();
@@ -197,6 +204,7 @@ export async function playOpening(root: HTMLElement) {
 	canvas.addEventListener('webglcontextlost', () => {
 		cancelAnimationFrame(asked);
 		delete page.dataset.film;
+		delete page.dataset.blood;
 	});
 	// Nobody has to wait: a click, a key or scrolling hurries the film along.
 	for (const kind of ['pointerdown', 'wheel', 'touchmove', 'keydown']) addEventListener(kind, () => (pace = 3), { passive: true, once: true });

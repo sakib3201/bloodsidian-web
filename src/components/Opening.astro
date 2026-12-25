@@ -1,5 +1,6 @@
 ---
-// The first screen: a drop falls, and its liquid climbs up and hardens into the name. The word melts under the
+// The first screen: a drop of red blood falls, climbs up and hardens into the name, and turns
+// blue when the tagline is said. The word melts under the
 // pointer, and the liquid can be touched. The canvas draws the word over the real one. Without scripts, WebGL or motion it is a still page with the same words.
 import { getImage } from 'astro:assets';
 import high from '../assets/app-high.webp';
@@ -24,7 +25,7 @@ const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ 
 		<h1 data-word aria-label="Bloodsidian"><span data-part>Blood</span><span data-part>sidian</span></h1>
 	</div>
 	<div class="below">
-		<p class="tagline" data-tagline><Letters text="Knowledge runs in the blood." /></p>
+		<p class="tagline" data-tagline><Letters text="Blue-blooded knowledge base" strong={12} /></p>
 		<p class="about">A light, native note app for developers. It opens the Markdown notes you already have.</p>
 	</div>
 </section>
@@ -35,7 +36,8 @@ const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ 
 		const page = document.documentElement;
 		if (!window.WebAssembly || !document.createElement('canvas').getContext('webgl2')) return;
 		page.dataset.film = 'waiting';
-		setTimeout(() => page.dataset.film === 'waiting' && delete page.dataset.film, 5000);
+		page.dataset.blood = 'red';
+		setTimeout(() => page.dataset.film === 'waiting' && (delete page.dataset.film, delete page.dataset.blood), 5000);
 	})();
 </script>
 <script>
@@ -44,6 +46,7 @@ const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ 
 	if (root && document.documentElement.dataset.film)
 		playOpening(root).catch((why) => {
 			delete document.documentElement.dataset.film;
+			delete document.documentElement.dataset.blood;
 			console.warn('The opening cannot play:', why);
 		});
 </script>
@@ -167,6 +170,15 @@ const [onWide, onHigh] = await Promise.all([wide, high].map((src) => getImage({ 
 		font: 400 clamp(1.3rem, 0.9rem + 1vw, 1.8rem)/1.2 var(--font-display);
 		letter-spacing: 0.045em;
 		cursor: default;
+	}
+	/* Until its heart beats, everything here is red. */
+	:global([data-blood='red']) .opening {
+		--blue: #f0393f;
+		--link: #ff7277;
+	}
+	.tagline :global([data-strong]) {
+		--text: var(--link);
+		transition: color 700ms var(--ease);
 	}
 	/* Said letter by letter, each coming out of a blur. */
 	.tagline :global([data-letter]) {

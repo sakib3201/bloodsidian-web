@@ -2,7 +2,7 @@
 
 The website of [Bloodsidian](../bloodsidian): a homepage with a film drawn by Blood, a demo that runs in the browser, and
 the documentation. So far the film has only its opening: a drop
-falls, throws up a crown, and its liquid climbs up and hardens into the name. The name melts under a finger. The demo is not built yet.
+falls, throws up a crown, and its liquid climbs up and hardens into the name. All of it is red until the tagline is said, and then turns blue. The name melts under a finger. The demo is not built yet.
 
 Needs Node 22.23 or newer.
 
