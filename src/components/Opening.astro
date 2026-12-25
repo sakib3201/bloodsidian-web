@@ -1,20 +1,21 @@
 ---
-// The first screen: a drop falls, and the tagline rises out of the liquid. Without scripts, WebGL or motion it is a still
-// page with the same words.
+// The first screen: a drop falls, and the name rises out of the liquid. Its letters fill with blood near the pointer, and
+// the liquid can be touched. Without scripts, WebGL or motion it is a still page with the same words.
+import Letters from './Letters.astro';
 ---
 
 <section class="opening" data-opening>
 	<canvas aria-hidden="true"></canvas>
 	<header>
-		<a class="name" href="/">Bloodsidian</a>
 		<nav aria-label="Main"><a href="/docs/">Documentation</a></nav>
 	</header>
-	<div class="stand">
-		<h1 data-words>
-			<span data-line>Blue-blooded </span><span data-line>knowledge base</span>
-		</h1>
+	<div class="stand" data-stand>
+		<h1 data-word><Letters text="Bloodsidian" /></h1>
 	</div>
-	<p class="about">A light, native note app for developers. It opens the Markdown notes you already have.</p>
+	<div class="below">
+		<p class="tagline" data-tagline><Letters text="Blue-blooded knowledge base" /></p>
+		<p class="about">A light, native note app for developers. It opens the Markdown notes you already have.</p>
+	</div>
 </section>
 
 <script is:inline>
@@ -39,7 +40,6 @@
 <style>
 	.opening {
 		--rise: 1;
-		--dry: 1;
 		--rest: 1;
 		position: relative;
 		height: 100svh;
@@ -53,12 +53,11 @@
 		pointer-events: none;
 		position: absolute;
 		inset: 0;
-		background: radial-gradient(ellipse 42% 20% at 50% 64%, #1d2d62, transparent);
+		background: radial-gradient(ellipse 42% 20% at 50% 61%, #1d2d62, transparent);
 		opacity: var(--rest);
 	}
 	:global([data-film='waiting']) .opening {
 		--rise: 0;
-		--dry: 0;
 		--rest: 0;
 	}
 	canvas {
@@ -76,7 +75,7 @@
 		position: relative;
 		z-index: 1;
 		display: flex;
-		justify-content: space-between;
+		justify-content: flex-end;
 		align-items: center;
 		padding: 0.75rem clamp(1.25rem, 4vw, 3rem);
 		font-size: 1rem;
@@ -89,49 +88,44 @@
 	header a:hover {
 		color: var(--link);
 	}
-	.name {
-		font-weight: 650;
-		letter-spacing: -0.015em;
-	}
 	/* Its lower edge is the waterline. What is below it is still in the liquid. */
 	.stand {
 		position: absolute;
 		left: 0;
 		right: 0;
-		bottom: 38%;
+		bottom: 41%;
 		overflow: hidden;
 	}
 	h1 {
 		margin: 0;
-		font-size: min(11.4vw, 17svh, 6rem);
-		line-height: 1.12;
-		letter-spacing: -0.035em;
+		padding-top: 0.06em;
+		/* The letters stand on the lower edge: this is the space that the font keeps below them. */
+		margin-bottom: -0.14em;
+		/* Even with every letter full it is not wider than the screen. */
+		font: 400 min(20.5vw, 44svh, 19rem)/1 var(--font-display);
 		text-align: center;
+		white-space: nowrap;
 		transform: translateY(calc((1 - var(--rise)) * 100%));
-		/* Blue runs off the words from top to bottom, and leaves them plain. */
-		color: transparent;
-		background: linear-gradient(var(--text) calc(var(--dry) * 135% - 35%), var(--blue) calc(var(--dry) * 135%));
-		background-clip: text;
-		-webkit-background-clip: text;
+		cursor: default;
+		-webkit-user-select: none;
+		user-select: none;
 	}
-	h1 span {
-		display: block;
-	}
-	.about {
+	.below {
 		position: absolute;
-		left: 50%;
-		bottom: clamp(0.75rem, 6svh, 4rem);
-		width: min(34rem, 100% - 2.5rem);
-		margin: 0;
-		translate: -50% 0;
+		inset: auto 1.25rem clamp(0.75rem, 6svh, 4rem);
 		text-align: center;
 		text-wrap: balance;
 		opacity: var(--rest);
 	}
-	@media (forced-colors: active) {
-		h1 {
-			color: CanvasText;
-			background: none;
-		}
+	.tagline {
+		margin: 0;
+		font: 400 min(7.6vw, 11svh, 3.25rem)/1.1 var(--font-display);
+		cursor: default;
+	}
+	.about {
+		max-width: 34rem;
+		margin: 0.6rem auto 0;
+		color: var(--text);
+		font-size: 1rem;
 	}
 </style>

@@ -1,0 +1,23 @@
+---
+// Text whose letters can change one by one. Screen readers and search engines get it whole.
+interface Props {
+	text: string;
+}
+const { text } = Astro.props;
+---
+
+<span class="whole">{text}</span><span aria-hidden="true">{[...text].map((c) => (c === ' ' ? ' ' : <span data-letter>{c}</span>))}</span>
+
+<style>
+	.whole {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	[data-letter] {
+		position: relative;
+	}
+</style>

@@ -2,13 +2,13 @@ namespace film
 
 fn volume(f: Film) -> f32 {
     let sum: f32 = 0.0
-    for i in 0..POINTS { sum += f.height[i] * (i.to_f32() + 0.5) }
+    for i in 0..POINTS { sum += f.ring.height[i] * (i.to_f32() + 0.5) }
     sum
 }
 
 fn highest(f: Film) -> f32 {
     let most: f32 = 0.0
-    for h in f.height { most = std.num.max(most, h.abs()) }
+    for h in f.ring.height { most = std.num.max(most, h.abs()) }
     most
 }
 
@@ -43,7 +43,7 @@ test "going back gives the same picture as going there directly" {
     f.seek(2.5)
     let g = Film.new()
     g.seek(2.5)
-    for i in 0..POINTS { assert f.height[i] == g.height[i] }
+    for i in 0..POINTS { assert f.ring.height[i] == g.ring.height[i] }
 }
 
 test "the tagline waits for the drop and then stands" {
@@ -57,4 +57,28 @@ test "the tagline waits for the drop and then stands" {
 
 test "the drop touches the surface when the waves start" {
     assert (drop_at(LANDS) - RADIUS).abs() < 0.12
+}
+
+test "a touch sends out a ring of its own, which ends, and leaves the film alone" {
+    let f = Film.new()
+    assert !f.flow(0.05)
+    f.touch(1)
+    let most: f32 = 0.0
+    let times: u64 = 0
+    while f.flow(0.05) && times < 400 {
+        for h in f.touches[1].waves.height { most = std.num.max(most, h.abs()) }
+        times += 1
+    }
+    assert most > 0.04 && most < 0.5
+    assert times > 20 && times < 300
+    assert highest(f) == 0.0
+}
+
+test "asking for the same moment again does not start over" {
+    let f = Film.new()
+    f.seek(3.1)
+    let steps = f.steps
+    f.ring.height[200] = 0.25
+    f.seek(3.1)
+    assert f.steps == steps && f.ring.height[200] == 0.25
 }

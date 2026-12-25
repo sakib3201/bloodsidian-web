@@ -2,7 +2,7 @@
 import { chromium, devices } from 'playwright';
 const base = `http://localhost:${process.env.PORT ?? 4321}`;
 const moments = (process.argv[2] ?? '0.9,1.6,2.05,2.3,2.6,3.0,3.5,9').split(',');
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'] });
 await Promise.all(
 	[['wide', { viewport: { width: 1280, height: 800 } }], ['phone', { ...devices['iPhone 13'], defaultBrowserType: undefined }]].map(async ([name, options]) => {
 		const page = await browser.newPage(options);
