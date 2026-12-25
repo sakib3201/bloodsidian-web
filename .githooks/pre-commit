@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Stops a commit straight on main, changes to copied or generated files, and secrets. AGENTS.md says when it may be told to look away.
+set -euo pipefail
+stop() { echo "pre-commit: $1" >&2; exit 1; }
+if [ "$(git symbolic-ref --quiet --short HEAD || true)" = main ] && [ -z "${ALLOW_MAIN:-}" ]; then
+    stop "work starts on a branch from develop, not on main. Take the change along with: git switch -c NAME develop"
+fi
+made=$(git diff --cached --name-only | grep -E '^(src/demo/blood/|public/demo/|public/film\.wasm$|src/assets/.*\.webp$)' || true)
+if [ -n "$made" ] && [ -z "${ALLOW_GENERATED:-}" ]; then
+    echo "$made" | head -5 >&2
+    stop "these files are not written by hand but by demo/build.sh, film/build.sh or tools/app-shots.sh. If that is how they changed: ALLOW_GENERATED=1 git commit ..."
+fi
+secrets='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40}|sk-(ant|proj)-[A-Za-z0-9_-]{20}|AKIA[0-9A-Z]{16}'
+if git diff --cached -U0 --no-color --no-ext-diff | grep -aE '^\+' | grep -qaE -e "$secrets"; then stop "a key or token is about to be committed"; fi
+if git diff --cached --name-only --diff-filter=d | grep -qE '(^|/)\.env($|\.)'; then stop ".env files stay out of git"; fi

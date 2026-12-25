@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# No credit to agents: no co-author lines, no "generated with" text, no session links.
+set -euo pipefail
+if grep -v '^#' "$1" | grep -qiE '^co-authored-by:.*(claude|anthropic|openai|codex|copilot|opencode|cursor|gemini|bot)|generated (with|by) .*(claude|codex|copilot|opencode|cursor|gemini)|^claude-session:|claude\.ai/(code|chat)'; then
+    echo "commit-msg: take out the lines that credit an agent" >&2
+    exit 1
+fi
