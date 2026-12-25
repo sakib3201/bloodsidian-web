@@ -18,7 +18,7 @@ A few things follow from that shape:
 
 - **The site builds without Blood.** `public/film.wasm`, `public/demo/`, `src/demo/blood/` and the screenshots in `src/assets/` are generated, and they are committed on purpose. You only need the Blood toolchain, the sibling `bloodsidian` checkout or ImageMagick to rebuild those parts.
 - **The homepage degrades cleanly.** Its words are real text in the page, and each scene has a still picture. Without motion, JavaScript or WebAssembly it is a readable page with the same words. The film follows scrolling in both directions and never takes scrolling over.
-- **The demo is the app, not a copy of it.** Fix or change behaviour in `../bloodsidian/web/` and rebuild; never edit the generated files in `src/demo/blood/`. What a visitor writes is kept in their own browser (`src/demo/keep.ts`), never sent or logged, and small screens get a message instead of loading the app.
+- **The demo is the app, not a copy of it.** Fix or change behaviour in `../bloodsidian/web/` and rebuild; never edit the generated files in `src/demo/blood/`. What a visitor writes is kept in their own browser (`src/demo/keep.ts`), never sent or logged, and phones open it for reading only.
 - **The numbers are measured.** Speed figures come from `tools/speed.sh` and size and memory figures from `tools/size.sh`. They live in `src/film/speed.ts` and `src/film/weight.ts`, and the scenes read them from there.
 
 ## Repository map
@@ -103,7 +103,7 @@ Rules for the demo:
 - The page around the app is `src/pages/demo/index.astro`; `src/demo/app.ts` opens the app and carries input, buttons and browser errands; `src/demo/paint.ts` draws its frames; `src/demo/keep.ts` stores a visitor's changes in `localStorage` under `bloodsidian-demo` and nothing is sent anywhere.
 - The example notes are only in `demo/notes/`. `src/pages/demo/notes.json.ts` serves them to the app. `/demo/?note=NAME` opens a note and `/demo/?show=graph` opens the graph; the homepage pictures link to these.
 - `tools/demo.mjs` clicks at fixed places in the tour's links note and in `Deploy`. If you change those notes, change the test together.
-- Small screens must show the "Open this on a computer." message without loading `app.wasm`. The check verifies this.
+- Phones (a coarse pointer and a short side below 600) open the demo for reading: `openApp(..., reads)`. A tap clicks, up and down scrolls, sideways drags, two fingers zoom the graph, and the keyboard comes only for searching. The check verifies this.
 
 ### Regenerate app screenshots
 
@@ -139,7 +139,7 @@ Add a Markdown file under `src/content/docs/docs/` with `title` and `description
 1. `astro check` — TypeScript and Astro types.
 2. `astro build` — writes the site to `dist/`.
 3. `node tools/check.mjs` — serves `dist/` and opens every page in Chromium at 390, 820 and 1440 pixels wide. It fails on page errors, console errors, broken internal links and pages that scroll sideways. Screenshots go to `.shots/<page>_<width>.png`.
-4. `node tools/demo.mjs` — uses the demo as a visitor in Chromium and Firefox at 1280 × 800: starts the app, follows links, reads notes, ticks boxes, opens the graph, types, resets, checks the homepage pictures open the right notes, checks the demo opens in under five seconds on a throttled 20 Mbit/s connection, and checks that a phone sees the message and does not download `app.wasm`. Screenshots go to `.shots/demo-*`.
+4. `node tools/demo.mjs` — uses the demo as a visitor in Chromium and Firefox at 1280 × 800: starts the app, follows links, reads notes, ticks boxes, opens the graph, types, resets, checks the homepage pictures open the right notes, checks the demo opens in under five seconds on a throttled 20 Mbit/s connection, and uses the demo as a phone does: sidebar, scrolling, a slider, searching, and nothing written. Screenshots go to `.shots/demo-*`.
 
 Run parts on their own after a build:
 
@@ -189,5 +189,5 @@ All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so i
 - **Never copy text or pictures from a real vault.** Use made-up notes such as those in `notes/` and `demo/notes/`.
 - **Do not hand-edit generated files:** `public/film.wasm`, `public/demo/`, `src/demo/blood/`, `src/assets/*.webp`. Rebuild them with their scripts; they are committed so the site builds without Blood or the app checkout.
 - **Change the app in the app repository**, then rebuild the demo. `src/demo/blood/` is never edited here.
-- **Keep the degradation path working:** real words in the page, still pictures behind the film, the final demo link working without the film, and no demo download on small screens.
+- **Keep the degradation path working:** real words in the page, still pictures behind the film, the final demo link working without the film, and no demo download before a visitor opens or aims at it.
 - **Run `npm run check` before finishing**, then look at the pictures in `.shots/`.

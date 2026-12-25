@@ -36,7 +36,7 @@
 | Part | What it is |
 |:--|:--|
 | **Homepage film** | An opening drop of blood and five scroll scenes — diagrams, code, links, speed, size — drawn by Blood compiled to WebAssembly. The words are real text in the page, the film follows scrolling in both directions and never takes it over, and still pictures take its place without motion or WebAssembly. |
-| **Live demo** (`/demo/`) | The real app built for the browser, not a mock-up. It opens with made-up notes from `demo/notes/`; what you write stays in your browser's storage, **Reset** deletes it, and nothing is sent anywhere. Small screens get a message instead. |
+| **Live demo** (`/demo/`) | The real app built for the browser, not a mock-up. It opens with made-up notes from `demo/notes/`; what you write stays in your browser's storage, **Reset** deletes it, and nothing is sent anywhere. On phones the notes are for reading. |
 | **Documentation** (`/docs/`) | Built with Astro Starlight from Markdown in `src/content/docs/docs/`. |
 | **Measured claims** | Speed, memory and disk figures come from `tools/speed.sh` and `tools/size.sh` and live in `src/film/speed.ts` and `src/film/weight.ts`. |
 

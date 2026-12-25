@@ -103,7 +103,7 @@ const { name, title, text, says, still } = Astro.props;
 	figure :global(summary) {
 		width: fit-content;
 		margin: 0 auto;
-		padding: 0.35rem 0.5rem;
+		padding: 0.7rem 0.75rem;
 		text-decoration: underline;
 		text-decoration-color: var(--strong-rule);
 		text-underline-offset: 0.25em;
@@ -122,6 +122,15 @@ const { name, title, text, says, still } = Astro.props;
 	}
 	canvas {
 		display: none;
+	}
+	/* A phone on its side: words and picture do not fit at once, so the page just scrolls through them (src/film/stage.ts). */
+	@media (max-height: 30rem) {
+		h2 {
+			font-size: clamp(2rem, 9svh, 2.75rem);
+		}
+		p {
+			margin-top: 0.5rem;
+		}
 	}
 	@media (min-width: 48rem) {
 		figure :global(.wide) {

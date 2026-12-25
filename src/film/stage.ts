@@ -184,7 +184,7 @@ export class Stage {
 			},
 			{ threshold: [0, 0.2, 0.3, 0.4, 0.55, 0.7] },
 		).observe(this.canvas);
-		matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+		matchMedia(STILL).addEventListener('change', (e) => {
 			if (e.matches) {
 				delete root.dataset.plays;
 				this.note?.removeAttribute('style');
@@ -192,6 +192,9 @@ export class Stage {
 		});
 	}
 }
+
+/** When scenes do not play: nobody wants motion, or a phone lies on its side, where words and picture do not fit at once. */
+const STILL = '(prefers-reduced-motion: reduce), (max-height: 30rem)';
 
 const quiet = async () => {
 	while (playing || (document.documentElement.dataset.film === 'playing' && scrollY < 40)) await new Promise((on) => setTimeout(on, 100));
@@ -221,7 +224,7 @@ const work = async () => {
 /** Gets a scene ready shortly before it is seen. Whatever fails, the still version stays. */
 export function prepare(name: string, start: (root: HTMLElement) => Promise<void>) {
 	const root = document.querySelector<HTMLElement>(`[data-scene=${name}]`);
-	if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	if (!root || matchMedia(STILL).matches) return;
 	// Its room is taken at once, so that the page does not jump later.
 	root.dataset.plays = '';
 	const near = new IntersectionObserver(

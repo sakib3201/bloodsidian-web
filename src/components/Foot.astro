@@ -28,8 +28,12 @@ import { SOURCE_CODE } from '../source';
 	nav {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem 1.75rem;
+		gap: 0 1.75rem;
 		white-space: nowrap;
+	}
+	/* Large enough for a thumb. */
+	nav a {
+		padding-block: 0.65rem;
 	}
 	.small {
 		color: var(--muted);

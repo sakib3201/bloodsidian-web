@@ -21,7 +21,6 @@ export function openFrom(go: HTMLAnchorElement, flood: HTMLElement) {
 		seen.observe(go);
 	}
 	const early = () => {
-		if (matchMedia('(max-width: 719px), (max-height: 419px)').matches) return;
 		const link = document.createElement('link');
 		Object.assign(link, { rel: 'prefetch', href: '/demo/app.wasm' });
 		document.head.append(link);
