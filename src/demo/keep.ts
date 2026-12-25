@@ -6,6 +6,8 @@ export interface Vault {
 	folders?: string[];
 	open?: string;
 	saved?: unknown;
+	/** The notes can be read, not changed: on phones. */
+	reads?: boolean;
 }
 /** `notes` is missing while the example notes are as they were: then later examples can still replace them. */
 type Kept = Partial<Vault>;

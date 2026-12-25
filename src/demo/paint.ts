@@ -51,7 +51,7 @@ export class Painter {
 
 	size() {
 		const r = this.canvas.getBoundingClientRect();
-		[this.width, this.height, this.scale] = [Math.round(r.width), Math.round(r.height), Math.min(devicePixelRatio || 1, 3)];
+		[this.width, this.height, this.scale] = [Math.round(r.width), Math.round(r.height), Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 2 : 3)];
 		this.canvas.width = Math.round(this.width * this.scale);
 		this.canvas.height = Math.round(this.height * this.scale);
 	}

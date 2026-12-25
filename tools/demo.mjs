@@ -12,6 +12,77 @@ const { base, server } = await serve();
 let failed = false;
 /** Places in the example notes, in a window of 1280 x 800: a link, a box to tick, and a note that is only words. */
 const [LINK, TICK, SAMPLE, PLAIN] = [[551, 373], [388, 216], 'Sample project/', '2026-12-14'];
+/** On a phone, below the bar: the third note of the tour in the sidebar, and a slider in it. */
+const [SLIDERS, SLIDER] = [204, [200, 474]];
+
+/** Reads the demo with a finger. Only Chromium can pretend to have one. */
+async function onPhone(browser, check, problems) {
+	const { defaultBrowserType, ...device } = playwright.devices['iPhone 13'];
+	const context = await browser.newContext(device);
+	const page = await context.newPage();
+	page.on('pageerror', (e) => problems.push(`phone: ${e.message}`));
+	await page.goto(`${base}/demo/`);
+	await page.waitForFunction(() => window.demo, null, { timeout: 30000 });
+	const wire = await context.newCDPSession(page);
+	const top = await page.locator('[data-app]').evaluate((e) => e.getBoundingClientRect().top);
+	const rest = (ms) => page.waitForTimeout(ms);
+	const touch = (type, ...at) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
+	const drag = async (from, to) => {
+		await touch('touchStart', from);
+		for (let i = 1; i <= 12; i++) {
+			await touch('touchMove', from.map((v, n) => v + ((to[n] - v) * i) / 12));
+			await rest(12);
+		}
+		await touch('touchEnd');
+		await rest(1500);
+	};
+	const picture = async (what) => (await page.screenshot({ path: path.join(shots, `demo-phone-${what}.png`) })).toString('base64');
+	const typing = () => page.evaluate(() => document.activeElement?.tagName === 'TEXTAREA');
+	await rest(9200);
+	const before = await picture('start');
+	check(!(await page.getByRole('button', { name: 'New note' }).isVisible()), 'phone: a note can be made, but not written');
+	await drag([200, 520], [200, 260]);
+	const scrolled = await picture('scrolled');
+	check(scrolled !== before, 'phone: a finger does not scroll');
+	await page.touchscreen.tap(200, 300);
+	await rest(300);
+	check(!(await typing()), 'phone: the keyboard comes without being asked');
+	// The sidebar lies over the note, and goes when a note is chosen.
+	await page.touchscreen.tap(20, top + 18);
+	await rest(500);
+	await picture('sidebar');
+	await page.touchscreen.tap(265, top + 18);
+	await rest(300);
+	check(await typing(), 'phone: choosing a note by its name brings no keyboard');
+	await page.touchscreen.tap(200, top + 560);
+	await rest(300);
+	check(!(await typing()), 'phone: the keyboard stays after the box is closed');
+	await page.touchscreen.tap(20, top + 18);
+	await rest(500);
+	await page.touchscreen.tap(120, top + SLIDERS);
+	await rest(700);
+	check((await page.title()).startsWith('3 Sliders'), `phone: the sidebar does not open a note: ${await page.title()}`);
+	const still = await picture('note');
+	await drag([SLIDER[0], top + SLIDER[1]], [SLIDER[0] + 90, top + SLIDER[1] + 6]);
+	check((await picture('slider')) !== still, 'phone: a finger does not move a slider');
+	await page.getByRole('button', { name: 'Search' }).tap();
+	await rest(300);
+	check(await typing(), 'phone: searching brings no keyboard');
+	await page.keyboard.type('worker');
+	await rest(400);
+	await picture('search');
+	const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('bloodsidian-demo') ?? '{}'));
+	check(!kept.notes, 'phone: a note was changed');
+	await page.getByRole('button', { name: 'Graph' }).tap();
+	await rest(900);
+	const graph = await picture('graph');
+	await touch('touchStart', [150, 350], [240, 350]);
+	for (let i = 1; i < 9; i++) await touch('touchMove', [150 - i * 8, 350], [240 + i * 8, 350]);
+	await touch('touchEnd');
+	await rest(300);
+	check((await picture('zoomed')) !== graph, 'phone: two fingers do not zoom the graph');
+	await context.close();
+}
 
 async function use(name) {
 	const problems = [];
@@ -219,13 +290,7 @@ async function use(name) {
 	await rest(700);
 	await shot('wished-graph');
 
-	const phone = await browser.newPage({ viewport: { width: 390, height: 800 } });
-	const asked = [];
-	phone.on('request', (q) => asked.push(q.url()));
-	await phone.goto(`${base}/demo/`, { waitUntil: 'networkidle' });
-	check(await phone.getByText('Open this on a computer.').isVisible(), 'a phone gets no message');
-	check(!asked.some((u) => u.endsWith('app.wasm')), 'a phone loads the app');
-	await phone.screenshot({ path: path.join(shots, `demo-${name}-phone.png`) });
+	if (name === 'chromium') await onPhone(browser, check, problems);
 	await browser.close();
 	for (const p of new Set(problems)) console.error(`${name}: ${p}`);
 	if (problems.length) failed = true;

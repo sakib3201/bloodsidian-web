@@ -6,7 +6,7 @@ import { Painter, loadFonts, type Frame } from './paint';
 
 const FOLDER = '/demo/';
 /** What `news` answers and what `tell` can be asked for, in the app's web/in_browser.blood. */
-const NEWS = { vault: 1, link: 2, copied: 4, place: 8, hand: 16 };
+const NEWS = { vault: 1, link: 2, copied: 4, place: 8, hand: 16, graph: 32, asks: 64 };
 const TELL = { vault: 0, link: 1, copied: 2, title: 3 };
 /** After the last touch the app is asked a few times more, because it saves and tidies up after a pause. */
 const [ASK_EVERY, ASK_FOR] = [250, 6000];
@@ -57,7 +57,8 @@ export interface Told {
 	stopped(why: unknown): void;
 }
 
-export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElement, told: Told) {
+/** With `reads` the notes cannot be changed, and the keyboard on the screen comes only for searching. */
+export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElement, told: Told, reads = false) {
 	const painter = new Painter(canvas);
 	const [bytes, examples] = await Promise.all([
 		load(`${FOLDER}app.wasm`, told.loading),
@@ -95,7 +96,9 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	const widths = painter.widths();
 	give('set_width', new Uint8Array(widths.buffer));
 	const zone = -new Date().getTimezoneOffset() * 60;
-	const vault: Vault = { notes: before.notes ?? examples.notes, folders: before.folders ?? [], open: examples.open, saved: before.saved ?? examples.saved };
+	const vault: Vault = { notes: before.notes ?? examples.notes, folders: before.folders ?? [], open: examples.open, saved: before.saved ?? examples.saved, reads };
+	// The first note tells how to undo changes, which phones cannot make.
+	if (reads) vault.notes = vault.notes.map((n) => ({ ...n, text: n.text.replace(' Your changes stay in this browser, and **Reset** at the top undoes them all.', '') }));
 	// Pictures on the homepage lead to one note, or to the graph.
 	const wish = new URLSearchParams(location.search);
 	const wished = wish.get('note') && vault.notes.find((n) => n.path.endsWith(`/${wish.get('note')}.md`) || n.path === `${wish.get('note')}.md`)?.path;
@@ -111,12 +114,16 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	const zero = BigInt(Math.round(performance.timeOrigin)) * 1_000_000n;
 	if (!give('open_vault', write.encode(JSON.stringify(vault)), zero, BigInt(zone))) {
 		// What was kept cannot be read. The examples can.
-		if (!give('open_vault', write.encode(JSON.stringify({ notes: examples.notes, folders: [], open: examples.open, saved: examples.saved })), zero, BigInt(zone))) throw Error('The notes cannot be opened');
+		if (!give('open_vault', write.encode(JSON.stringify({ notes: examples.notes, folders: [], open: examples.open, saved: examples.saved, reads })), zero, BigInt(zone))) throw Error('The notes cannot be opened');
 		changed = false;
 	}
 
 	let [frame, clock, until, dead, name] = [0, 0, 0, false, ''];
 	let gone = false;
+	/** The graph is open: a finger moves it. */
+	let graph = false;
+	/** The app waits for a word to search for. */
+	let asks = false;
 	let waits: ReturnType<typeof setTimeout> | undefined;
 	const save = () => {
 		clearTimeout(waits);
@@ -127,6 +134,8 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	};
 	const errands = () => {
 		const news = ui.ask((e, handle) => e.news(handle)) >>> 0;
+		graph = !!(news & NEWS.graph);
+		asks = !!(news & NEWS.asks);
 		canvas.style.cursor = news & NEWS.hand ? 'pointer' : 'default';
 		if (news & NEWS.vault) changed = true;
 		if (news & (NEWS.vault | NEWS.place)) waits ??= setTimeout(save, 400);
@@ -136,7 +145,11 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 			if (/^https?:\/\//i.test(url)) open(url, '_blank', 'noopener');
 		}
 		const now = tell(TELL.title);
-		if (now !== name) told.title((name = now));
+		if (now !== name) {
+			told.title((name = now));
+			// What was searched for is found: the keyboard may go.
+			if (reads) field.blur();
+		}
 	};
 	const times: { step: number[]; paint: number[] } = { step: [], paint: [] };
 	/** One step of the app and one picture. Without a `kind` it only sees that time has passed. */
@@ -173,9 +186,10 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	// Several moves within one picture count as one.
 	let moved: [number, number] | null = null;
 	let asked = 0;
-	const where = (e: MouseEvent): [number, number] => {
+	const where = (e: { clientX: number; clientY: number } | { x: number; y: number }): [number, number] => {
 		const r = canvas.getBoundingClientRect();
-		return [Math.round((e.clientX - r.left) * 16), Math.round((e.clientY - r.top) * 16)];
+		const [x, y] = 'clientX' in e ? [e.clientX, e.clientY] : [e.x, e.y];
+		return [Math.round((x - r.left) * 16), Math.round((y - r.top) * 16)];
 	};
 	const flushMove = () => {
 		cancelAnimationFrame(asked);
@@ -196,15 +210,45 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 			step(EV.scroll, 0, a, b);
 		});
 	};
-	const focus = () => field.focus({ preventScroll: true });
+	const focus = () => reads || field.focus({ preventScroll: true });
 
-	// A finger scrolls when it moves and clicks when it does not.
-	let finger: { id: number; x: number; y: number; scrolls: boolean } | null = null;
+	// A finger scrolls or drags when it moves, and clicks when it does not.
+	let finger: { id: number; x: number; y: number; at: number; does: 'waits' | 'scroll' | 'drag'; fast: number } | null = null;
+	const touches = new Map<number, { clientX: number; clientY: number }>();
+	let apart = 0;
+	const spread = () => {
+		const [a, b] = [...touches.values()];
+		return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+	};
+	/** After a flick the note goes on and slows down. `fast` is in pixels a millisecond. */
+	let gliding = 0;
+	const glide = (fast: number) => {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		let last = performance.now();
+		const next = (now: number) => {
+			const took = Math.min(now - last, 40);
+			last = now;
+			wheel(0, fast * took);
+			fast *= Math.exp(-took / 325);
+			if (Math.abs(fast) > 0.03) gliding = requestAnimationFrame(next);
+		};
+		if (Math.abs(fast) > 0.15) gliding = requestAnimationFrame(next);
+	};
 	canvas.addEventListener('pointerdown', (e) => {
 		e.preventDefault();
 		canvas.setPointerCapture(e.pointerId);
 		if (e.pointerType === 'touch') {
-			finger = { id: e.pointerId, x: e.clientX, y: e.clientY, scrolls: false };
+			touches.set(e.pointerId, e);
+			cancelAnimationFrame(gliding);
+			if (touches.size === 2) {
+				// Two fingers zoom the graph. What the first one began is over.
+				if (finger?.does === 'drag') step(EV.up, 0, ...where(e));
+				finger = null;
+				apart = spread();
+				return;
+			}
+			if (touches.size > 2) return;
+			finger = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, does: 'waits', fast: 0 };
 			step(EV.move, 0, ...where(e));
 			return;
 		}
@@ -216,24 +260,53 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	});
 	canvas.addEventListener('pointermove', (e) => {
 		if (e.pointerType !== 'touch') return move(where(e));
+		if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
+		if (touches.size === 2 && graph) {
+			const now = spread();
+			// The app zooms by exp(-dy / 400).
+			if (apart > 0 && now > 0) wheel(0, 400 * Math.log(now / apart));
+			apart = now;
+			return;
+		}
 		if (finger?.id !== e.pointerId) return;
 		const [x, y] = [e.clientX - finger.x, e.clientY - finger.y];
-		if (!finger.scrolls && Math.hypot(x, y) < 8) return;
-		finger = { id: e.pointerId, x: e.clientX, y: e.clientY, scrolls: true };
-		wheel(x, y);
+		if (finger.does === 'waits') {
+			if (Math.hypot(x, y) < 8) return;
+			// Sideways a finger drags, as on a slider. Up and down it scrolls, except in the graph.
+			finger.does = graph || Math.abs(x) > Math.abs(y) * 1.2 ? 'drag' : 'scroll';
+			if (finger.does === 'drag') step(EV.down, 0, ...where(finger));
+		}
+		if (finger.does === 'drag') return move(where(e));
+		const took = Math.max(e.timeStamp - finger.at, 1);
+		finger.fast = finger.fast * 0.6 + (y / took) * 0.4;
+		Object.assign(finger, { x: e.clientX, y: e.clientY, at: e.timeStamp });
+		wheel(0, y);
 	});
 	const up = (e: PointerEvent) => {
 		if (e.pointerType === 'touch') {
-			const tapped = finger && !finger.scrolls && e.type === 'pointerup';
-			finger = null;
-			if (!tapped) return;
-			focus();
-			step(EV.down, 0, ...where(e));
+			touches.delete(e.pointerId);
+			const was = finger?.id === e.pointerId ? finger : null;
+			if (was) finger = null;
+			if (!was) return;
+			if (was.does === 'scroll') {
+				if (e.type === 'pointerup' && e.timeStamp - was.at < 60) glide(was.fast);
+				return;
+			}
+			if (was.does === 'waits') {
+				if (e.type !== 'pointerup') return;
+				focus();
+				step(EV.down, 0, ...where(e));
+			}
 		} else if (e.button !== 0) return;
 		flushMove();
 		step(EV.up, 0, ...where(e));
+		if (!reads) return;
+		if (asks) field.focus({ preventScroll: true });
+		else field.blur();
 	};
 	canvas.addEventListener('pointerup', up);
+	// The mouse events that follow a tap would take the keyboard away again.
+	if (reads) canvas.addEventListener('mousedown', (e) => e.preventDefault());
 	canvas.addEventListener('pointercancel', up);
 	canvas.addEventListener('pointerleave', () => move([-16, -16]));
 	canvas.addEventListener(
@@ -291,7 +364,9 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	return {
 		press(what: keyof typeof PRESS) {
 			const [key, held] = PRESS[what];
-			focus();
+			// On a phone the keyboard is only worth its room for searching.
+			if (what === 'find') field.focus({ preventScroll: true });
+			else focus();
 			// Whatever is open closes first.
 			step(EV.key, 0, CODES.Escape);
 			step(EV.key, held, key.codePointAt(0));

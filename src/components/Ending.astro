@@ -5,7 +5,7 @@ import { HIGH, WIDE, facets, middle, shards } from '../film/shards';
 import Scene from './Scene.astro';
 ---
 
-<Scene name="ending" title="Now you." text="This is the real app, running in a page. The notes are made up, so change anything." still>
+<Scene name="ending" title="Now you." text="This is the real app, running in a page. The notes are made up, so try anything." still>
 	<div class="end">
 		<a class="go" data-go href="/demo/">
 			<span class="halo" aria-hidden="true"></span>
@@ -35,7 +35,7 @@ import Scene from './Scene.astro';
 			<span class="label" data-label>Try it in your browser</span>
 		</a>
 		<p class="more wide-only">3 MB, nothing to install. What you write stays in your browser.</p>
-		<p class="more small-only">The demo needs a computer’s screen for now.</p>
+		<p class="more small-only">The demo opens for reading here, 3 MB. Writing needs a computer.</p>
 	</div>
 </Scene>
 <div class="flood" data-flood aria-hidden="true"></div>
@@ -54,15 +54,21 @@ import Scene from './Scene.astro';
 		width: 100%;
 		min-height: 14rem;
 	}
+	@media (max-height: 30rem) {
+		.end {
+			align-content: start;
+			min-height: 0;
+		}
+	}
 	.go {
 		--open: 0;
 		position: relative;
 		display: grid;
 		place-items: center;
-		width: min(33rem, 88vw);
+		width: min(33rem, 88vw, 120svh);
 		aspect-ratio: 440 / 96;
 		color: #fff;
-		font-size: clamp(1rem, 0.8rem + 1.2vw, 1.6rem);
+		font-size: min(clamp(1rem, 0.8rem + 1.2vw, 1.6rem), 5.4svh);
 		font-weight: 620;
 		letter-spacing: -0.015em;
 		text-decoration: none;
@@ -170,7 +176,8 @@ import Scene from './Scene.astro';
 	.small-only {
 		display: none;
 	}
-	@media (max-width: 719px), (max-height: 419px) {
+	/* The same phones as in src/pages/demo/index.astro. */
+	@media (pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 599px) {
 		.wide-only {
 			display: none;
 		}

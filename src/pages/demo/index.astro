@@ -24,13 +24,13 @@ import Page from '../../layouts/Page.astro';
 			<p class="note" data-note role="status" hidden></p>
 			<div class="wait" data-wait>
 				<p class="fills" data-line aria-label="Loading Bloodsidian">Bloodsidian</p>
-				<p class="small">Loading the whole app, 3 MB. After that it runs on your computer, not on a server.</p>
+				<p class="small">Loading the whole app, 3 MB. After that it runs on your own device, not on a server.</p>
 				<noscript><p>The demo needs JavaScript. Turn it on for this page, then reload.</p></noscript>
 			</div>
 			<div class="other" data-other hidden>
 				<Image src={shot} alt="Bloodsidian with a note about a job queue, drawn as a diagram" widths={[420, 840]} sizes="min(80vw, 420px)" />
-				<h2 data-title>Open this on a computer.</h2>
-				<p data-why>Bloodsidian is made for a keyboard and a wide window, so the demo does not fit this screen yet.</p>
+				<h2 data-title></h2>
+				<p data-why></p>
 				<button type="button" class="main reload" data-reload hidden>Reload the page</button>
 				<p class="ways"><a href="/">Back to the homepage</a> <a href="/docs/">Documentation</a></p>
 			</div>
@@ -53,8 +53,8 @@ import Page from '../../layouts/Page.astro';
 	const one = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-${name}]`)!;
 	const [note, wait, other, ask] = [one('note'), one('wait'), one('other'), one<HTMLDialogElement>('ask')];
 	const buttons = [...document.querySelectorAll<HTMLButtonElement>('header button')];
-	/** Too small for the app's window. Phones follow later. */
-	const small = matchMedia('(max-width: 719px), (max-height: 419px)');
+	/** Phones: the notes can be read there, not written. */
+	const reads = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 
 	// Blood runs along the edge of the bar to whatever the pointer or the keyboard is on.
 	const bar = document.querySelector<HTMLElement>('header[data-vein]')!;
@@ -72,6 +72,7 @@ import Page from '../../layouts/Page.astro';
 		other.hidden = false;
 		for (const b of buttons) b.disabled = true;
 	};
+	document.documentElement.toggleAttribute('data-reads', reads);
 	const tell = (text: string) => {
 		note.textContent = text;
 		note.hidden = false;
@@ -91,8 +92,9 @@ import Page from '../../layouts/Page.astro';
 					console.error(why);
 					refuse('The demo stopped working.', 'Everything up to your last few words is saved. Reload the page to carry on.', true);
 				},
-			});
+			}, reads);
 			wait.hidden = true;
+			if (reads) tell('On a phone you can read and explore. Writing needs a computer.');
 			for (const b of buttons) b.disabled = false;
 			for (const b of document.querySelectorAll<HTMLButtonElement>('[data-press]')) b.addEventListener('click', () => app.press(b.dataset.press as keyof typeof PRESS));
 			one('again').addEventListener('click', () => {
@@ -107,15 +109,7 @@ import Page from '../../layouts/Page.astro';
 			refuse('The demo did not load.', 'Reload the page to try again. If that does not help, use a current version of Chrome, Edge or Firefox.', true);
 		}
 	};
-	if (small.matches) {
-		refuse();
-		const grown = (e: MediaQueryListEvent) => {
-			if (e.matches) return;
-			small.removeEventListener('change', grown);
-			start();
-		};
-		small.addEventListener('change', grown);
-	} else start();
+	start();
 </script>
 
 <style>
@@ -163,6 +157,25 @@ import Page from '../../layouts/Page.astro';
 	button:disabled {
 		color: var(--muted);
 		cursor: default;
+	}
+	/* On a phone nothing can be written, so there is nothing to add or to undo. What is left is large enough for a thumb. */
+	:global([data-reads]) :is([data-press='note'], .again) {
+		display: none;
+	}
+	:global([data-reads]) .note {
+		right: 1rem;
+		left: 1rem;
+		width: auto;
+		max-width: none;
+		translate: none;
+		transform: none;
+		/* A finger that begins on it still scrolls the note. */
+		pointer-events: none;
+	}
+	:global([data-reads]) button {
+		min-height: 2.75rem;
+		padding-inline: 0.9rem;
+		font-size: 1rem;
 	}
 	.again {
 		margin-left: 0.5rem;
@@ -319,10 +332,5 @@ import Page from '../../layouts/Page.astro';
 	}
 	button.main:hover:not(:disabled) {
 		background: var(--link);
-	}
-	@media (max-width: 719px), (max-height: 419px) {
-		.acts {
-			display: none;
-		}
 	}
 </style>
