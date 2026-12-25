@@ -24,7 +24,7 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 	</div>
 	<canvas aria-hidden="true"></canvas>
 	<header>
-		<nav aria-label="Main"><a href="/docs/">Documentation</a></nav>
+		<nav aria-label="Main"><a href="/demo/">Try it in your browser</a><a href="/docs/">Documentation</a></nav>
 	</header>
 	<div class="stand" data-stand>
 		<h1 data-word aria-label="Bloodsidian"><span data-part>Blood</span><span data-part>sidian</span></h1>
@@ -138,6 +138,9 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 		padding: 0.6rem 0;
 		color: var(--text);
 		text-decoration: none;
+	}
+	header a + a {
+		margin-left: clamp(1.25rem, 3vw, 2.25rem);
 	}
 	header a:hover {
 		color: var(--link);

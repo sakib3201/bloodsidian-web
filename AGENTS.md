@@ -14,6 +14,10 @@
   a still picture of the real app. Each plays by itself for two seconds when it comes into view, then rests. `src/film/stage.ts`
   has the clock and the last step into the app, `ink.ts` draws liquid and stone, `src/components/Scene.astro` is the frame
   with the still version. `/?scene=0.4` holds one moment; `node tools/scene-shots.mjs 0,0.4,1 code,veins` photographs them (set `PORT`).
+- **The demo** is the app from `../bloodsidian/web/`, not a copy of its ideas: mend the app there, then run `demo/build.sh`.
+  Never edit `src/demo/blood/`. A visitor's text stays in their browser (`src/demo/keep.ts`) and is never sent or logged.
+  After a change to it run `node tools/demo.mjs`, and look at `.shots/demo-*`.
+- **The last scene** draws liquid behind a normal link. The link and its words must work without it.
 - **When notes in `notes/` change,** run `tools/app-shots.sh` and measure the places in `src/film/{diagram,code,graph}.ts` again.
 - **Numbers about speed** come only from `tools/speed.sh`. Say what was measured and on which computer.
 - **Colours and fonts** come from `src/styles/tokens.css`, which repeats the app's values.

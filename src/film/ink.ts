@@ -58,6 +58,8 @@ export class Ink {
 	crack = [0, 0, 0, 1];
 	/** How much weaker the light is in the middle of a box, where something is written. */
 	quiet = 1;
+	/** So many of the first drops are pieces of long lines. They join without getting thicker where they meet. */
+	joined = 0;
 	/** How large the pieces of the stone are. */
 	grain = 34;
 
@@ -128,7 +130,14 @@ export class Ink {
 			gl.uniform2f(gl.getUniformLocation(this.drops, 'size'), this.size[0], this.size[1]);
 			gl.bufferData(gl.ARRAY_BUFFER, drops.subarray(0, count * 6), gl.STREAM_DRAW);
 			gl.enable(gl.BLEND);
-			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+			const joined = Math.min(this.joined, count);
+			if (joined) {
+				gl.blendEquation(gl.MAX);
+				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, joined);
+				gl.blendEquation(gl.FUNC_ADD);
+				gl.bufferData(gl.ARRAY_BUFFER, drops.subarray(joined * 6, count * 6), gl.STREAM_DRAW);
+			}
+			if (count > joined) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count - joined);
 			gl.disable(gl.BLEND);
 		}
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
