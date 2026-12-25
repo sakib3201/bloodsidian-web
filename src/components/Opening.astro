@@ -45,6 +45,8 @@ import Letters from './Letters.astro';
 		min-height: 17rem;
 		overflow: hidden;
 		background: var(--ground);
+		/* A finger that moves sideways melts the name; up and down still scrolls. */
+		touch-action: pan-y pinch-zoom;
 	}
 	/* The glow of the liquid, for when nothing draws it. */
 	.opening::before {
