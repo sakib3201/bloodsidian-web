@@ -18,6 +18,13 @@ has "${git}push[^;|&]* (-f|--force[a-z-]*|--mirror|--delete|-d|\+[^ ]+)( |=|;|$)
 has "${git}(commit|push|merge)[^;|&]* --no-verify" && say deny "The git hooks are not skipped. Find out why they stop you."
 hooks=$(printf '%s' "$bare" | sed -E 's/core\.hooksPath[ =]+\.githooks//g')
 printf '%s' "$hooks" | grep -qE -e 'core\.hooksPath(=| +[^ ;|&)>])|--unset[a-z-]* +core\.hooksPath' && say deny "The git hooks stay on."
+if has "${git}push"; then
+    onto=$(git -C "${CLAUDE_PROJECT_DIR:-.}" symbolic-ref --quiet --short HEAD 2>/dev/null)
+    # Without a name, a push takes the branch that is checked out.
+    if has "${git}push[^;|&]*[ :/]main( |;|$)" || has "${git}push[^;|&]* --all" || { [ "$onto" = main ] && has "${git}push( +-[^ ;|&]+)*( +origin)?( *[;|&]| *$)"; }; then
+        say ask "This pushes main. Agents do that only for a release that Sakib asked for."
+    fi
+fi
 has 'ALLOW_(MAIN|GENERATED)=' && say ask "This tells a guardrail to look away. It is right only for what Sakib asked for."
 has "${git}(reset +--hard|clean +-[a-z]*f|checkout +(-- +)?\.( |;|$)|restore +\.( |;|$)|branch +-D|stash +(drop|clear))" && say ask "This throws away work that cannot be brought back."
 printf '%s' "$command" | grep -qE 'bloodsidian [^;|&]*(sakibs_obsidian|~/notes)[^;|&]*--edit|--edit[^;|&]*sakibs_obsidian' && say deny "Never open a real vault for writing. Use: just try-edit"
