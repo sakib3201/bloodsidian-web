@@ -129,6 +129,13 @@ export async function playEnding(root: HTMLElement) {
 	go.addEventListener('pointerenter', (e) => touch(e, 1));
 	go.addEventListener('pointermove', (e) => touch(e, 1));
 	go.addEventListener('pointerleave', (e) => touch(e, 0));
+	// For the keyboard it swells in the middle.
+	const reach = (wish: number) => {
+		[hand.x, hand.y, hand.wish] = [button.x, button.y, wish];
+		asked ||= requestAnimationFrame(follow);
+	};
+	go.addEventListener('focus', () => go.matches(':focus-visible') && reach(1));
+	go.addEventListener('blur', () => reach(0));
 
 	await stage.play({ arrange, draw });
 }

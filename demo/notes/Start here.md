@@ -1,21 +1,25 @@
 # Start here
 
-This is Bloodsidian itself, running in your browser with a few made-up notes. Change anything. Your changes stay in this browser, and **Start again** above brings these notes back.
+This is the real Bloodsidian, running in your browser. The notes are made up, so change anything you like. What you write is saved in this browser only, and **Reset** at the top brings the original notes back.
 
-## Try this
+## Five things to try
 
-- [ ] Click this box. The note's own text changes with it.
-- [ ] Open [[Job queue]], where a few lines of text become a diagram.
-- [ ] Move the sliders in [[Capacity planner]]. They are a small script in the note.
-- [ ] Read a code change next to its reasons in [[Lease patch]].
-- [ ] Press `Ctrl+G` to see how all notes connect, and `Escape` to come back.
-- [ ] Press `Ctrl+Shift+F` and search every note for `lease`.
+- [ ] **Tick this box.** The note is plain Markdown, and a tick turns `[ ]` into `[x]`.
+- [ ] **Watch text become a picture.** Open [[Job queue]] and press Play beside the diagram.
+- [ ] **Move a slider.** The chart in [[Capacity planner]] is a small script inside the note.
+- [ ] **Read a change with its reasons.** [[Lease patch]] shows old and new code side by side.
+- [ ] **Rename a note.** Open [[Leases]], press `F2` and type a new name. Every link follows.
 
-## Write something
+## Find your way
 
-Click a line and type. Press `Escape` when you are done. What you write is plain Markdown, the same text the app keeps in a file.
+| To | Press |
+|---|---|
+| Open a note by name | `Ctrl+O` |
+| Search every note | `Ctrl+Shift+F` |
+| See how the notes connect | `Ctrl+G` |
+| Leave whatever is open | `Escape` |
 
-> [!note] What is missing here
-> Git, running code blocks and working with agents need your computer, so they are only in the app for Linux.
+To write, click a line and type.
 
-See also [[Weekly throughput]] and [[Home]].
+> [!note] Only in the Linux app
+> Git, running code and working with agents need your computer, so this page leaves them out.

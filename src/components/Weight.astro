@@ -1,0 +1,135 @@
+---
+// The scroll scene about size, against Obsidian. The numbers are measured by tools/size.sh and stand in src/film/weight.ts. Block
+// and drop have areas in the same proportion as the numbers: the block's side is 1, so the drop is as wide as 2√(part/π).
+import { DISK, MEMORY } from '../film/weight';
+import Scene from './Scene.astro';
+
+const pairs = [
+	['Memory, with 1,001 notes', MEMORY],
+	['Space on disk', DISK],
+] as const;
+const wide = ([ours, theirs]: readonly [number, number]) => 2 * Math.sqrt(ours / theirs / Math.PI);
+const times = Math.floor(MEMORY[1] / MEMORY[0]);
+---
+
+<Scene name="weight" title="A drop, not a rock." text={`The same notes, open in both apps. Obsidian holds about ${times} times as much memory.`}>
+	<div class="scales">
+		{
+			pairs.map(([what, both]) => (
+				<section>
+					<h3>{what}</h3>
+					<dl style={`--part: ${wide(both)}`}>
+						<div>
+							<dt>
+								<span class="shape stone" data-stone />
+								Obsidian
+							</dt>
+							<dd class="value" data-value={both[1]}>
+								{both[1]} MB
+							</dd>
+						</div>
+						<div>
+							<dt>
+								<span class="shape drop" data-drop />
+								Bloodsidian
+							</dt>
+							<dd class="value" data-value={both[0]}>
+								{both[0]} MB
+							</dd>
+						</div>
+					</dl>
+				</section>
+			))
+		}
+		<details>
+			<summary>How this was measured</summary>
+			<p>
+				Obsidian 1.15.1 with no plugins, on the same Linux laptop, each with the same note open and a minute to settle. Memory counts every process of the app; what the graphics chip holds is
+				not in it. Disk counts the app alone, without notes and without the extra tools that Flathub packs with Obsidian. Obsidian also does things that Bloodsidian does not, such as plugins, syncing and phones.
+			</p>
+		</details>
+	</div>
+</Scene>
+
+<script>
+	import { prepare } from '../film/stage';
+	import { playWeight } from '../film/weight';
+	prepare('weight', playWeight);
+</script>
+
+<style>
+	.scales {
+		--side: clamp(8.5rem, min(23vw, 36svh), 18rem);
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.5rem clamp(2rem, 7vw, 7rem);
+		align-self: center;
+	}
+	h3 {
+		margin: 0 0 1rem;
+		font-size: 1.0625rem;
+		font-weight: 600;
+		text-align: center;
+	}
+	dl {
+		display: flex;
+		justify-content: center;
+		align-items: flex-end;
+		gap: clamp(1.25rem, 2.5vw, 2.5rem);
+		margin: 0;
+	}
+	dl > div {
+		display: grid;
+		justify-items: center;
+	}
+	dt {
+		display: grid;
+		justify-items: center;
+		gap: 0.9rem;
+		color: var(--muted);
+		font-size: 1rem;
+		line-height: 1.4;
+	}
+	dd {
+		margin: 0;
+	}
+	.value {
+		font-size: 1.25rem;
+		font-weight: 650;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.3;
+	}
+	.shape {
+		width: var(--side);
+		aspect-ratio: 1;
+		border-radius: 4px;
+		background: #1c2233;
+		box-shadow: inset 0 0 0 1px #4a5f9c;
+	}
+	.drop {
+		width: calc(var(--side) * var(--part));
+		border-radius: 50%;
+		background: var(--blue);
+		box-shadow: none;
+	}
+	:global([data-plays]) .shape {
+		background: none;
+		box-shadow: none;
+	}
+	details {
+		grid-column: 1 / -1;
+	}
+	@media (max-width: 47.99rem) {
+		.scales {
+			--side: clamp(4.75rem, min(34vw, 13svh), 9rem);
+			grid-template-columns: 1fr;
+			gap: 1rem;
+		}
+		h3 {
+			margin-bottom: 0.6rem;
+		}
+		dt {
+			gap: 0.5rem;
+		}
+	}
+</style>

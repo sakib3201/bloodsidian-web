@@ -52,7 +52,7 @@ async function use(name) {
 	check((await title()).startsWith('Start here'), 'the first note is not open');
 
 	// Reading: links, drawings, scripts, changes.
-	await page.mouse.click(510, 437);
+	await page.mouse.click(785, 436);
 	await rest(500);
 	check((await title()).startsWith('Job queue'), 'a click on a link does not open its note');
 	await shot('diagram');
@@ -85,7 +85,7 @@ async function use(name) {
 	await open();
 	await jump('Start here');
 	await page.mouse.click(388, 403);
-	await until('a tick is not kept', async () => (await text('Start here.md'))?.includes('- [x] Click this box'));
+	await until('a tick is not kept', async () => (await text('Start here.md'))?.includes('- [x] **Tick this box.**'));
 	await jump('Ideas');
 	await page.mouse.click(700, 230);
 	await page.keyboard.press('Control+End');
@@ -138,12 +138,12 @@ async function use(name) {
 	check((await text('Home.md'))?.includes('last words'), 'the last letters are lost on leaving');
 
 	// Starting again.
-	await press('Start again');
+	await press('Reset');
 	await shot('again');
-	await press('Keep my changes');
+	await press('Keep my notes');
 	check(!!(await kept()).notes, 'saying no removes the changes');
-	await press('Start again');
-	await Promise.all([page.waitForEvent('load'), page.getByRole('dialog').getByRole('button', { name: 'Start again' }).click()]);
+	await press('Reset');
+	await Promise.all([page.waitForEvent('load'), page.getByRole('dialog').getByRole('button', { name: 'Delete and reset' }).click()]);
 	await page.waitForFunction(() => window.demo);
 	await rest(300);
 	check(!(await kept()).notes && (await title()).startsWith('Start here'), 'starting again does not bring the example notes back');
@@ -199,11 +199,22 @@ async function use(name) {
 		check(took < 5, 'the demo needs 5 seconds or more to open');
 	}
 
+	// Pictures on the homepage open their note, also for somebody who was elsewhere, and the graph.
+	await page.goto(`${base}/demo/?note=Job%20queue`);
+	await page.waitForFunction(() => window.demo);
+	await rest();
+	check((await title()).startsWith('Job queue'), `a picture opens the wrong note: ${await title()}`);
+	check(!page.url().includes('?'), 'the address keeps the wish');
+	await page.goto(`${base}/demo/?show=graph`);
+	await page.waitForFunction(() => window.demo);
+	await rest(700);
+	await shot('wished-graph');
+
 	const phone = await browser.newPage({ viewport: { width: 390, height: 800 } });
 	const asked = [];
 	phone.on('request', (q) => asked.push(q.url()));
 	await phone.goto(`${base}/demo/`, { waitUntil: 'networkidle' });
-	check(await phone.getByText('The demo needs a larger screen.').isVisible(), 'a phone gets no message');
+	check(await phone.getByText('Open this on a computer.').isVisible(), 'a phone gets no message');
 	check(!asked.some((u) => u.endsWith('app.wasm')), 'a phone loads the app');
 	await phone.screenshot({ path: path.join(shots, `demo-${name}-phone.png`) });
 	await browser.close();

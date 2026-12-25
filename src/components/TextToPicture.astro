@@ -1,21 +1,20 @@
 ---
 // The first scroll scene: the text of a diagram melts and becomes the diagram, in blood and obsidian and then in the app.
-import { Image } from 'astro:assets';
 import high from '../assets/note-high.webp';
 import wide from '../assets/note-wide.webp';
 import { SOURCE } from '../film/diagram';
+import AppPicture from './AppPicture.astro';
 import Scene from './Scene.astro';
 ---
 
 <Scene
 	name="text"
 	title="Write text. Get the picture."
-	text="Diagrams, charts and formulas are plain text in your note. Bloodsidian draws them."
+	text="Type a few lines of Mermaid and the diagram draws itself. Charts and formulas work the same way."
 	says="The text of a diagram, and the same diagram as Bloodsidian draws it: an API puts jobs into a queue, two workers take them, both write to a store, and the store calls webhooks."
 >
 	<pre>{SOURCE.join('\n')}</pre>
-	<div class="note wide" data-note="wide"><Image src={wide} alt="" quality={86} loading="lazy" /></div>
-	<div class="note narrow" data-note="narrow"><Image src={high} alt="" quality={86} loading="lazy" /></div>
+	<AppPicture wide={wide} high={high} href="/demo/?note=Job%20queue" does="Open this note" />
 </Scene>
 
 <script>
@@ -33,7 +32,8 @@ import Scene from './Scene.astro';
 		border-radius: 6px;
 		background: var(--code-ground);
 		font: 400 0.9rem/1.62 var(--font-code);
-	}	:global([data-plays]) pre {
+	}
+	:global([data-plays]) pre {
 		visibility: hidden;
 		position: absolute;
 	}

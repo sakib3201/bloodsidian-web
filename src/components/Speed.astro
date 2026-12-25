@@ -5,7 +5,7 @@ import { FRAME, MEASURED } from '../film/speed';
 import Scene from './Scene.astro';
 ---
 
-<Scene name="speed" title="Done before the next frame." text="Your screen shows a new picture every 16.7 milliseconds. This is one of them, in slow motion.">
+<Scene name="speed" title="Done before the next frame." text="Most screens show 60 pictures a second, one every 16.7 milliseconds. Here is one of those gaps, in slow motion.">
 	<div class="race">
 		<dl>
 			{
@@ -23,10 +23,13 @@ import Scene from './Scene.astro';
 			}
 		</dl>
 		<p class="end"><span>One frame, {FRAME} ms</span></p>
-		<p class="how">
-			Typical times with 1,001 notes, on a laptop with a Core i7-8565U: half of all tries were at least this fast. The slowest note took 28 ms, the slowest letter 22 ms. The time of the graphics chip is not in
-			them. With every note ready to be searched, the app held 40 MB of its own.
-		</p>
+		<details>
+			<summary>How this was measured</summary>
+			<p>
+				With 1,001 notes on a laptop with a Core i7-8565U. Half of all tries were at least this fast; the slowest note took 28 ms and the slowest letter 22 ms. The time of the graphics chip is not
+				in them.
+			</p>
+		</details>
 	</div>
 </Scene>
 
@@ -76,15 +79,6 @@ import Scene from './Scene.astro';
 		color: var(--muted);
 		font-size: 0.9375rem;
 		text-align: right;
-	}
-	.how {
-		max-width: 46rem;
-		margin: clamp(1rem, 3svh, 2rem) auto 0;
-		color: var(--muted);
-		font-size: 0.875rem;
-		line-height: 1.5;
-		text-align: center;
-		text-wrap: pretty;
 	}
 	@media (min-width: 48rem) {
 		.row {

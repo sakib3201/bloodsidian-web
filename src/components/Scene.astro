@@ -80,6 +80,38 @@ const { name, title, text, says } = Astro.props;
 	figure :global(.wide) {
 		display: none;
 	}
+	/* The fine print of measured numbers. */
+	figure :global(details) {
+		position: relative;
+		z-index: 1;
+		max-width: 44rem;
+		margin: 1.25rem auto 0;
+		color: var(--muted);
+		font-size: 0.9375rem;
+		line-height: 1.5;
+		text-align: center;
+		text-wrap: pretty;
+	}
+	figure :global(summary) {
+		width: fit-content;
+		margin: 0 auto;
+		padding: 0.35rem 0.5rem;
+		text-decoration: underline;
+		text-decoration-color: var(--strong-rule);
+		text-underline-offset: 0.25em;
+		list-style: none;
+		cursor: pointer;
+	}
+	figure :global(summary::-webkit-details-marker) {
+		display: none;
+	}
+	figure :global(summary:hover) {
+		color: var(--text);
+		text-decoration-color: var(--blue);
+	}
+	figure :global(details p) {
+		margin: 0.5rem 0 0;
+	}
 	canvas {
 		display: none;
 	}
