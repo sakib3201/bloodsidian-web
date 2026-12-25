@@ -9,18 +9,29 @@ uniform float unit;         // how large things are
 uniform float shown;
 uniform vec4 boxes[6];      // middle, and half the size
 uniform vec3 states[6];     // how full of liquid, how far turned to stone, and how round the corners are
+uniform vec4 crack;         // where it begins, how jagged, how far that reaches
+uniform float quiet;
+uniform float grain;        // how large the pieces of the stone are
 uniform sampler2D field;
 out vec4 color;
 
 const float LEVEL = 0.66;
 
+// The same line as `jag` in code.ts.
+float jag(float x) {
+	return sin(x * 0.045) + 0.7 * sin(x * 0.11 + 1.3) + 0.5 * (abs(fract(x * 0.037) * 4.0 - 2.0) - 1.0);
+}
+
 float boxDistance(vec2 p, int i) {
+	if (crack.z > 0.0) p.y -= crack.z * jag((p.x - crack.x) / unit) * max(1.0 - abs(p.y - crack.y) / crack.w, 0.0);
 	vec2 q = abs(p - boxes[i].xy) - boxes[i].zw * mix(0.25, 1.0, states[i].x) + states[i].z;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - states[i].z;
 }
 
+float drops(vec2 p) { return texture(field, vec2(p.x, size.y - p.y) / size).r; }
+
 float hill(vec2 p) {
-	float all = texture(field, vec2(p.x, size.y - p.y) / size).r;
+	float all = drops(p);
 	for (int i = 0; i < 6; i++) {
 		if (states[i].x <= 0.0) continue;
 		float h = clamp(LEVEL - boxDistance(p, i) / (11.0 * unit), 0.0, 1.0);
@@ -45,7 +56,7 @@ vec3 liquid(vec2 p, vec3 n) {
 
 vec3 stone(vec2 p, float inside, vec2 out_, float run) {
 	mat2 lean = mat2(1.05, -0.62, 0.34, 0.74);
-	vec2 at = lean * p / (34.0 * unit), home = floor(at), middle, own;
+	vec2 at = lean * p / (grain * unit), home = floor(at), middle, own;
 	float first = 9.0, gap = 9.0;
 	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
 		vec2 c = home + vec2(x, y), to = c + 0.1 + 0.8 * scatter(c) - at;
@@ -64,7 +75,8 @@ vec3 stone(vec2 p, float inside, vec2 out_, float run) {
 	c += vec3(0.50, 0.60, 0.80) * smoothstep(0.84, 0.95, lit) * edge * 0.6;
 	c += vec3(0.30, 0.42, 0.78) * smoothstep(1.8 * unit, 0.3 * unit, inside) * (0.35 + 0.9 * lit);
 	float calm = mix(0.30, 1.0, smoothstep(4.0 * unit, 14.0 * unit, abs(inside - 21.0 * unit)));
-	c += calm * (vec3(0.05, 0.20, 1.0) * (0.22 + 1.9 * run) * smoothstep(0.045, 0.0, gap) + vec3(0.30, 0.50, 1.0) * run * smoothstep(0.018, 0.0, gap) + vec3(0.006, 0.035, 0.30) * run * exp(-gap * 8.0));
+	calm *= mix(1.0, quiet, smoothstep(6.0 * unit, 14.0 * unit, inside));
+	c += calm * (vec3(0.05, 0.20, 1.0) * (0.22 + 1.9 * run) * smoothstep(0.045, 0.0, gap * grain / 34.0) + vec3(0.30, 0.50, 1.0) * run * smoothstep(0.018, 0.0, gap * grain / 34.0) + vec3(0.006, 0.035, 0.30) * run * exp(-gap * 8.0 * grain / 34.0));
 	return c;
 }
 
@@ -84,17 +96,26 @@ void main() {
 	vec3 n = normalize(vec3(-up.x, up.y, 0.070 / unit));
 	float run = lightning(vec2(p.x, -p.y) / (150.0 * unit), length(p - size * vec2(0.0, 0.5)) / (150.0 * unit));
 	vec3 c = liquid(p, n) + vec3(0.12, 0.26, 1.0) * run * 0.35;
+	// What is still liquid lies on the stone.
+	float wet = smoothstep(LEVEL - 0.12, LEVEL + 0.04, drops(p));
+	vec3 over = vec3(0.0);
+	if (wet > 0.0) {
+		vec2 rise = vec2(dome(drops(p + vec2(e, 0.0))) - dome(drops(p - vec2(e, 0.0))), dome(drops(p + vec2(0.0, e))) - dome(drops(p - vec2(0.0, e)))) / (2.0 * e);
+		over = liquid(p, normalize(vec3(-rise.x, rise.y, 0.070 / unit)));
+	}
 	for (int i = 0; i < 6; i++) {
 		if (states[i].y <= 0.0) continue;
 		// Small chips out of the edges.
-		vec2 grain = p / unit;
-		float chip = 1.6 * unit * smoothstep(0.35, 1.0, abs(fract(grain.x * 0.021 + grain.y * 0.033) * 2.0 - 1.0) * abs(fract(grain.y * 0.027 - grain.x * 0.017) * 2.0 - 1.0));
+		vec2 spot = p / unit;
+		float chip = 1.6 * unit * smoothstep(0.35, 1.0, abs(fract(spot.x * 0.021 + spot.y * 0.033) * 2.0 - 1.0) * abs(fract(spot.y * 0.027 - spot.x * 0.017) * 2.0 - 1.0));
 		float d = boxDistance(p, i) + chip;
 		if (d > 1.0) continue;
 		vec2 out_ = vec2(boxDistance(p + vec2(1.0, 0.0), i) - d + chip, -(boxDistance(p + vec2(0.0, 1.0), i) - d + chip));
 		// It hardens from the edges to the middle.
 		float hard = smoothstep(0.0, 0.25, states[i].y * 1.25 + d / (min(boxes[i].z, boxes[i].w) * 1.0) * (1.0 - states[i].y) * -1.0 - 1.0 + states[i].y);
-		c = mix(c, stone(p, -d, out_, run), hard * smoothstep(1.0, -0.5, d));
+		// The pattern belongs to the box and moves with it.
+		vec2 own = p - boxes[i].xy + boxes[i].zw + float(i) * 97.0 * unit;
+		c = mix(c, mix(stone(own, -d, out_, run), over, wet), hard * smoothstep(1.0, -0.5, d));
 	}
 	c = c / (1.0 + max(c - 0.75, 0.0));
 	c = mix(12.92 * c, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));

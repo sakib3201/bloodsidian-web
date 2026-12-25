@@ -4,7 +4,8 @@ import light from './light.glsl?raw';
 
 const CORNERS = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`;
-/** Every drop is a line with round ends: from x and y to x and y, and how thick it is at both ends. */
+/** Every drop is a line with round ends: from x and y to x and y, and how thick it is at both ends. If the second is
+ * negative, the ends are flat, so that the next piece of a longer line goes on without a knot. */
 const DROP = `#version 300 es
 layout(location = 0) in vec4 line;
 layout(location = 1) in vec2 thick;
@@ -13,7 +14,7 @@ out vec2 at;
 flat out vec4 ends;
 flat out vec2 wide;
 void main() {
-	float r = max(thick.x, thick.y) * 2.8;
+	float r = max(thick.x, abs(thick.y)) * 2.8;
 	vec2 low = min(line.xy, line.zw) - r, high = max(line.xy, line.zw) + r;
 	at = mix(low, high, vec2(gl_VertexID & 1, gl_VertexID >> 1));
 	ends = line;
@@ -28,20 +29,24 @@ flat in vec2 wide;
 out vec4 color;
 void main() {
 	vec2 way = ends.zw - ends.xy;
-	float t = clamp(dot(at - ends.xy, way) / max(dot(way, way), 1e-3), 0.0, 1.0);
-	float d = length(at - ends.xy - way * t) / (mix(wide.x, wide.y, t) * 2.8 + 1e-3);
+	float t = dot(at - ends.xy, way) / max(dot(way, way), 1e-3);
+	if (wide.y < 0.0 && (t < 0.0 || t >= 1.0)) discard;
+	t = clamp(t, 0.0, 1.0);
+	float d = length(at - ends.xy - way * t) / (mix(wide.x, abs(wide.y), t) * 2.8 + 1e-3);
 	float h = max(1.0 - d * d, 0.0);
 	color = vec4(h * h * h);
 }`;
-const NAMES = ['size', 'density', 'unit', 'shown', 'clock', 'boxes', 'states', 'field'] as const;
+const NAMES = ['size', 'density', 'unit', 'shown', 'clock', 'boxes', 'states', 'field', 'crack', 'quiet', 'grain'] as const;
 /** The field is soft, so it needs fewer pixels than the picture. */
 const FIELD = 0.75;
 
 export class Ink {
 	private gl: WebGL2RenderingContext;
-	private drops: WebGLProgram;
-	private light: WebGLProgram;
-	private at: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
+	private drops!: WebGLProgram;
+	private light!: WebGLProgram;
+	private at!: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
+	/** The programs are made beside the page, so that a scene that plays meanwhile does not stop. */
+	readonly ready: Promise<void>;
 	private lines: WebGLBuffer;
 	private field: WebGLFramebuffer;
 	private fieldSize = [0, 0];
@@ -49,12 +54,19 @@ export class Ink {
 	density = 1;
 	unit = 1;
 	clock = 0;
+	/** Two boxes can break apart along a jagged line: where it begins, how jagged it is, and how far that reaches. */
+	crack = [0, 0, 0, 1];
+	/** How much weaker the light is in the middle of a box, where something is written. */
+	quiet = 1;
+	/** How large the pieces of the stone are. */
+	grain = 34;
 
 	constructor(private canvas: HTMLCanvasElement) {
 		const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
 		if (!gl) throw new Error('no WebGL 2');
 		if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no fine enough colours');
 		this.gl = gl;
+		const logs: (() => string)[] = [];
 		const program = (...texts: string[]) => {
 			const made = gl.createProgram();
 			const shaders = texts.map((text, i) => {
@@ -65,12 +77,20 @@ export class Ink {
 				return shader;
 			});
 			gl.linkProgram(made);
-			if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join('') || 'program');
+			logs.push(() => shaders.map((s) => gl.getShaderInfoLog(s)).join('') || 'program');
 			return made;
 		};
 		this.drops = program(DROP, HILL);
 		this.light = program(CORNERS, picture.replace('//LIGHT', light));
-		this.at = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(this.light, n)])) as typeof this.at;
+		const beside = gl.getExtension('KHR_parallel_shader_compile');
+		this.ready = (async () => {
+			for (const [i, made] of [this.drops, this.light].entries()) {
+				// Any other question about a program would wait until it is made.
+				while (beside && !gl.isContextLost() && !gl.getProgramParameter(made, beside.COMPLETION_STATUS_KHR)) await new Promise((on) => setTimeout(on, 30));
+				if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(logs[i]());
+			}
+			this.at = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(this.light, n)])) as typeof this.at;
+		})();
 		this.lines = gl.createBuffer();
 		gl.bindBuffer(gl.ARRAY_BUFFER, this.lines);
 		for (const [i, count, from] of [[0, 4, 0], [1, 2, 16]]) {
@@ -115,6 +135,7 @@ export class Ink {
 		gl.viewport(0, 0, this.canvas.width, this.canvas.height);
 		gl.clear(gl.COLOR_BUFFER_BIT);
 		if (shown <= 0) return;
+		[y0, y1] = [Math.max(y0, 0), Math.min(y1, this.size[1])];
 		gl.enable(gl.SCISSOR_TEST);
 		gl.scissor(0, Math.max(0, Math.floor((this.size[1] - y1) * density)), this.canvas.width, Math.ceil((y1 - y0) * density));
 		gl.useProgram(this.light);
@@ -123,6 +144,9 @@ export class Ink {
 		gl.uniform1f(at.unit, this.unit);
 		gl.uniform1f(at.shown, shown);
 		gl.uniform1f(at.clock, this.clock);
+		gl.uniform4fv(at.crack, this.crack);
+		gl.uniform1f(at.quiet, this.quiet);
+		gl.uniform1f(at.grain, this.grain);
 		gl.uniform4fv(at.boxes, boxes);
 		gl.uniform3fv(at.states, states);
 		gl.uniform1i(at.field, 0);

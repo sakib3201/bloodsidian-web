@@ -3,8 +3,9 @@
 The website of [Bloodsidian](../bloodsidian): a homepage with a film drawn by Blood, a demo that runs in the browser, and
 the documentation. So far the film has only its opening: a drop of
 red blood falls on black stone, runs through its cracks and climbs up as the name. "Blood" is liquid and melts under a
-finger; "sidian" is obsidian and breaks. All of it turns blue when the tagline is said. After it comes the first scroll scene, in
-which the text of a diagram melts and becomes the diagram (`src/film/text.ts`, `ink.ts`). The demo is not built yet.
+finger; "sidian" is obsidian and breaks. All of it turns blue when the tagline is said. After it come four scroll
+scenes of two seconds each: text becomes a diagram, a code change shows its reason, notes connect to a graph, and the measured
+speed (`src/film/{text,code,veins,speed}.ts`). The demo is not built yet.
 
 Needs Node 22.23 or newer.
 

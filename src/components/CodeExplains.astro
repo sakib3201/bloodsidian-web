@@ -1,0 +1,23 @@
+---
+// The second scroll scene: a code change breaks open, and in the crack lies its explanation.
+import { Image } from 'astro:assets';
+import high from '../assets/code-high.webp';
+import wide from '../assets/code-wide.webp';
+import Scene from './Scene.astro';
+---
+
+<Scene
+	name="code"
+	title="Code that says why."
+	text="Put a change into your note, and your reason between its lines."
+	says="A code change in a note. Two old lines are red, three new lines are green, and under them stands the comment: A worker that dies gives the job back when its lease ends."
+>
+	<div class="note wide" data-note="wide"><Image src={wide} alt="" quality={86} loading="lazy" /></div>
+	<div class="note narrow" data-note="narrow"><Image src={high} alt="" quality={86} loading="lazy" /></div>
+</Scene>
+
+<script>
+	import { playCode } from '../film/code';
+	import { prepare } from '../film/stage';
+	prepare('code', playCode);
+</script>

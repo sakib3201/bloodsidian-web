@@ -1,14 +1,13 @@
-// The first scroll scene. How far the page is scrolled decides everything, so it runs backwards as well: light comes down into
+// The first scroll scene: light comes down into
 // the text of a diagram, the words go to their boxes, and all other signs melt and run together. The boxes harden into
 // obsidian, the arrows stay liquid, and then the diagram moves to its place in the app.
-import { NARROW, SOURCE, WIDE, head, type Plan } from './diagram';
-import { Ink } from './ink';
+import { NARROW, SOURCE, WIDE, head } from './diagram';
 import { loadInk } from './motion';
+import { BLUE, SIGN, Stage, TEXT, clamp, ease, mix } from './stage';
 
-/** When the light reaches the text, when the boxes harden, and when the diagram moves into the app. */
+/** When the light reaches the text, and when the boxes harden. */
 const HITS = 0.1;
 const [HARDENS, HARD] = [0.6, 0.72];
-const [LEAVES, LANDS] = [0.8, 0.92];
 /** The same as WAY in ink.blood. */
 const WAY = 0.27;
 
@@ -34,77 +33,43 @@ interface Letter {
 	/** The width of the sign when it belongs to a word that keeps its shape. */
 	word: boolean;
 }
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
-const ease = (v: number, from: number, to: number) => {
-	const x = clamp((v - from) / (to - from));
-	return x * x * (3 - 2 * x);
-};
-const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')})`;
-const [TEXT, BLUE, SIGN] = [[232, 232, 234], [107, 147, 255], [195, 195, 203]];
-
 export async function playText(root: HTMLElement) {
-	const art = root.querySelector<HTMLElement>('[data-art]')!;
-	const canvas = root.querySelector<HTMLCanvasElement>('[data-letters]')!;
-	const pen = canvas.getContext('2d')!;
-	const styles = getComputedStyle(document.documentElement);
-	const [sans, mono] = ['--font', '--font-code'].map((name) => styles.getPropertyValue(name));
+	const stage = new Stage(root);
+	const { pen, ink, sans, mono } = stage;
 	const [move] = await Promise.all([loadInk(), document.fonts.load(`400 16px ${mono}`, SOURCE.join('')), document.fonts.load(`400 16px ${sans}`, 'APIQueueWorkBStbhs')]);
-	const ink = new Ink(root.querySelector<HTMLCanvasElement>('[data-ink]')!);
-	root.dataset.plays = '';
-
-	let [width, height, density] = [0, 0, 1];
 	let plan = WIDE;
 	let letters: Letter[] = [];
 	let ways = new Float32Array();
 	/** When each box and each arrow begins and ends to fill. */
 	let fills: { from: number; to: number }[] = [];
 	let panel = { x: 0, y: 0, w: 0, h: 0 };
-	/** Where the diagram is and how large, on the stage and in the app, and the size of the signs of the text. */
-	let stage = { x: 0, y: 0, zoom: 1 };
-	let home = { x: 0, y: 0, zoom: 1 };
+	/** The size of the signs of the text. */
 	let size = 16;
-	let note: HTMLElement;
-	/** What of the app's picture is hidden while only the diagram is there: from above, right, below and left, in pixels. */
-	let hidden = [0, 0, 0, 0];
 	/** The way of the light, from the top of the stage into the text. */
 	let bolt: [number, number][] = [];
 	const drops = new Float32Array(6 * 200);
 	const [boxes, states] = [new Float32Array(24), new Float32Array(18)];
 
 	const arrange = () => {
-		const r = canvas.getBoundingClientRect();
-		const a = art.getBoundingClientRect();
-		[width, height] = [r.width, r.height];
-		density = Math.min(devicePixelRatio, 2);
-		canvas.width = Math.round(width * density);
-		canvas.height = Math.round(height * density);
-		ink.arrange(width, height, Math.min(density, Math.sqrt(1_700_000 / (width * height))));
-		const [ax, ay] = [a.left - r.left, a.top - r.top];
-		plan = innerWidth >= 768 ? WIDE : NARROW;
-		const zoom = Math.min(a.width / plan.width, (a.height - 12) / plan.height, 1.75);
-		stage = { zoom, x: ax + (a.width - plan.width * zoom) / 2, y: ay + (a.height - plan.height * zoom) * (plan === WIDE ? 0.42 : 0.5) };
-
-		const { w, h, x, y } = plan.note;
-		const small = Math.min(a.width / w, a.height / h, 1);
-		const [nx, ny] = [(a.width - w * small) / 2, (a.height - h * small) * (plan === WIDE ? 0.42 : 0.5)];
-		note = art.querySelector<HTMLElement>(`[data-note=${plan === WIDE ? 'wide' : 'narrow'}]`)!;
-		Object.assign(note.style, { width: `${w * small}px`, transform: `translate(${nx}px, ${ny}px)` });
-		home = { zoom: small, x: ax + nx + x * small, y: ay + ny + y * small };
-		hidden = [y, w - x - plan.width, h - y - plan.height, x].map((v) => (v - 4) * small);
+		const { area, width, wide } = stage;
+		plan = wide ? WIDE : NARROW;
+		stage.first = stage.fit(plan.width, plan.height + 12, 1.75);
+		const { zoom } = stage.first;
+		stage.place(plan.note, { x: plan.note.x, y: plan.note.y, w: plan.width, h: plan.height });
 
 		// The text, as the app shows it.
 		const longest = Math.max(...SOURCE.map((line) => line.length));
 		const pad = 1.4;
 		pen.font = `400 100px ${mono}`;
 		const step = pen.measureText('0').width / 100;
-		size = Math.min(plan === WIDE ? 23 : 16, a.width / (longest * step + pad * 2), a.height / (SOURCE.length * 1.62 + pad * 1.6));
+		size = Math.min(wide ? 23 : 16, area.w / (longest * step + pad * 2), area.h / (SOURCE.length * 1.62 + pad * 1.6));
 		const line = size * 1.62;
-		panel = { x: 0, y: 0, w: plan === WIDE ? size * 24 : a.width, h: line * SOURCE.length + size * pad * 1.6 };
-		panel.x = ax + (a.width - panel.w) / 2;
-		panel.y = ay + (a.height - panel.h) * (plan === WIDE ? 0.42 : 0.5);
+		panel = { x: 0, y: 0, w: wide ? size * 24 : area.w, h: line * SOURCE.length + size * pad * 1.6 };
+		panel.x = area.x + (area.w - panel.w) / 2;
+		panel.y = area.y + (area.h - panel.h) * (wide ? 0.42 : 0.5);
 		const hit = { x: panel.x + panel.w * 0.93, y: panel.y };
 		// Jagged, but always the same. It comes down beside the heading.
-		const [start, wild] = [plan === WIDE ? Math.min(hit.x + 270, width - 50) : width - 14, plan === WIDE ? 1 : 0.3];
+		const [start, wild] = [wide ? Math.min(hit.x + 270, width - 50) : width - 14, wide ? 1 : 0.3];
 		bolt = Array.from({ length: 14 }, (_, i) => {
 			const t = i / 13;
 			const bow = t ** 5;
@@ -152,17 +117,14 @@ export async function playText(root: HTMLElement) {
 				else tx += w * 0.3 * Math.sin(i * 2.4), (ty += h * 0.25 * Math.cos(i * 1.7));
 				arrivals[n].push(l.start);
 			}
-			ways.set([l.x, l.y, stage.x + tx * zoom, stage.y + ty * zoom, l.start, kind === 'word' ? 0.05 : ((i % 5) - 2) * 0.06], i * 6);
+			ways.set([l.x, l.y, stage.first.x + tx * zoom, stage.first.y + ty * zoom, l.start, kind === 'word' ? 0.05 : ((i % 5) - 2) * 0.06], i * 6);
 		});
 		fills = arrivals.map((all) => ({ from: Math.min(...all) + WAY * 0.72, to: Math.max(...all) + WAY + 0.03 }));
 	};
 
 	const draw = (p: number) => {
-		pen.setTransform(density, 0, 0, density, 0, 0);
-		pen.clearRect(0, 0, width, height);
-		pen.lineCap = pen.lineJoin = 'round';
+		stage.clear();
 		pen.textAlign = 'center';
-		pen.textBaseline = 'middle';
 
 		// The ground of the text goes when its last letters go.
 		pen.globalAlpha = 1 - ease(p, 0.26, 0.42);
@@ -173,23 +135,8 @@ export async function playText(root: HTMLElement) {
 		pen.globalAlpha = 1;
 
 		// Light runs down a crack, and spreads in the text.
-		const down = clamp(p / HITS);
 		const lit = (p - HITS) / 0.1;
-		const fades = 1 - ease(p, HITS + 0.02, HITS + 0.14);
-		if (down > 0 && fades > 0) {
-			const path = new Path2D();
-			bolt.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
-			const long = bolt.reduce((sum, [x, y], i) => sum + (i ? Math.hypot(x - bolt[i - 1][0], y - bolt[i - 1][1]) : 0), 0);
-			pen.setLineDash([long * down, long + 9]);
-			for (const [wide, colour] of [[16, 'rgb(40 90 255 / 0.10)'], [7, 'rgb(60 110 255 / 0.28)'], [2.6, '#4a7bff'], [1, '#dfe8ff']] as const) {
-				pen.globalAlpha = fades;
-				pen.lineWidth = wide;
-				pen.strokeStyle = colour;
-				pen.stroke(path);
-			}
-			pen.globalAlpha = 1;
-			pen.setLineDash([]);
-		}
+		stage.crack(bolt, clamp(p / HITS), 1 - ease(p, HITS + 0.02, HITS + 0.14));
 		const [hx, hy] = bolt[bolt.length - 1];
 		const reach = Math.hypot(panel.w, panel.h);
 		if (lit > 0 && lit < 1.6) {
@@ -204,13 +151,8 @@ export async function playText(root: HTMLElement) {
 		}
 
 		// The diagram moves from the stage to its place in the app, whose window opens around it.
-		const gone = ease(p, LEAVES, LANDS);
-		const between = (a: number, b: number) => a + (b - a) * gone;
-		const [left, top, zoom] = [between(stage.x, home.x), between(stage.y, home.y), stage.zoom * (home.zoom / stage.zoom) ** gone];
-		const open = ease(p, LANDS - 0.03, 0.985);
-		const cold = ease(p, LANDS - 0.02, LANDS + 0.02);
-		note.style.opacity = String(cold);
-		note.style.clipPath = `inset(${hidden.map((v) => `${(v * (1 - open)).toFixed(1)}px`).join(' ')} round ${10 + 6 * (1 - open)}px)`;
+		const { x: left, y: top, zoom, gone, cold } = stage.land(p);
+		const first = stage.first;
 
 		// Boxes and arrows fill with what arrives.
 		let count = 0;
@@ -240,7 +182,7 @@ export async function playText(root: HTMLElement) {
 			drops.set([x, y, x + (tailX - x) * 0.45, y + (tailY - y) * 0.45, r, r * 0.7], count++ * 6);
 		});
 		ink.unit = zoom;
-		ink.draw(drops, count, boxes, states, 1 - cold, Math.max(Math.min(panel.y, stage.y) - 70, 0), Math.min(Math.max(panel.y + panel.h, stage.y + plan.height * stage.zoom) + 70, height));
+		ink.draw(drops, count, boxes, states, 1 - cold, Math.min(panel.y, first.y) - 70, Math.max(panel.y + panel.h, first.y + plan.height * first.zoom) + 70);
 
 		// The tips of the arrows are small splinters.
 		if (cold < 1) {
@@ -270,8 +212,8 @@ export async function playText(root: HTMLElement) {
 			} else if (cold < 1) {
 				// A word keeps its letters, and only changes from the font of code to that of notes.
 				const over = ease(p, l.start + WAY * 0.38, l.start + WAY * 0.6);
-				const big = size + (16 * stage.zoom - size) * over;
-				const [sx, sy] = [left + ((x - stage.x) / stage.zoom) * zoom, top + ((y - stage.y) / stage.zoom) * zoom];
+				const big = size + (16 * first.zoom - size) * over;
+				const [sx, sy] = [left + ((x - first.x) / first.zoom) * zoom, top + ((y - first.y) / first.zoom) * zoom];
 				const [px, py, em] = gone > 0 ? [sx, sy, 16 * zoom] : [x, y, big];
 				pen.fillStyle = mix(TEXT, BLUE, blue * (1 - ease(p, l.start + WAY * 0.15, l.start + WAY * 0.5)));
 				if (over < 1) {
@@ -289,48 +231,5 @@ export async function playText(root: HTMLElement) {
 		});
 	};
 
-	// The picture follows the page a little softly, so that the steps of a mouse wheel do not show.
-	let [shown, asked, last, seen] = [-1, 0, 0, false];
-	const wanted = () => {
-		const r = root.getBoundingClientRect();
-		return clamp(-r.top / (r.height - innerHeight));
-	};
-	const frame = (ms: number) => {
-		asked = 0;
-		if (!seen || root.dataset.plays === undefined) return;
-		const goal = wanted();
-		const gap = last ? ms - last : 16;
-		// Nothing scrolls: only the light in the cracks moves, and it needs every second frame.
-		const rests = shown === goal;
-		if (rests && gap < 30) return next();
-		last = ms;
-		const seconds = Math.min(gap / 1000, 0.05);
-		ink.clock += seconds;
-		shown = shown < 0 || Math.abs(goal - shown) < 0.0004 ? goal : shown + (goal - shown) * (1 - Math.exp(-seconds * 14));
-		draw(shown);
-		// Before the first drop and after the last one there is no light: then nothing is drawn at all.
-		if (shown !== goal || (shown > 0.15 && shown < LANDS + 0.02)) next();
-		else last = 0;
-	};
-	const next = () => (asked ||= requestAnimationFrame(frame));
-	new ResizeObserver(() => {
-		arrange();
-		draw(Math.max(shown, 0));
-		next();
-	}).observe(canvas);
-	new IntersectionObserver(([entry]) => {
-		seen = entry.isIntersecting;
-		last = 0;
-		next();
-	}).observe(root);
-	addEventListener('scroll', () => seen && next(), { passive: true });
-	matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
-		if (e.matches) {
-			delete root.dataset.plays;
-			note.removeAttribute('style');
-		} else {
-			root.dataset.plays = '';
-			next();
-		}
-	});
+	await stage.play({ arrange, draw });
 }
