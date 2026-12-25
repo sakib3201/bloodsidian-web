@@ -20,4 +20,11 @@ shot() {
 }
 shot app-wide 1440x900
 shot app-high 780x1000
+# For the scene of the diagram: the note alone, without any fade. Where the diagram is in them stands in src/film/diagram.ts.
+note() {
+	../bloodsidian/bin/bloodsidian "$tmp/Engineering" --note "Architecture/Job queue.md" --shot "$tmp/note.png" --size "$2"
+	magick "$tmp/note.png" -crop "$3" +repage -quality 88 "src/assets/$1.webp"
+}
+note note-wide 1200x430 1200x430+0+0
+note note-high 780x1000 548x770+232+0
 ls -l src/assets

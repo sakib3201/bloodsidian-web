@@ -1,0 +1,147 @@
+---
+// The first scroll scene: the text of a diagram melts and becomes the diagram, first in blood and obsidian and then in the
+// app itself. While it plays, canvases draw it over the still version, which is what everybody sees who has no scripts or
+// wants no motion.
+import { Image } from 'astro:assets';
+import high from '../assets/note-high.webp';
+import wide from '../assets/note-wide.webp';
+import { SOURCE } from '../film/diagram';
+---
+
+<section class="scene" data-scene>
+	<div class="stage">
+		<div class="words">
+			<h2>Write text. Get the picture.</h2>
+			<p>Diagrams, charts and formulas are plain text in your note. Bloodsidian draws them.</p>
+		</div>
+		<figure data-art aria-label="The text of a diagram, and the same diagram as Bloodsidian draws it: an API puts jobs into a queue, two workers take them, both write to a store, and the store calls webhooks.">
+			<pre>{SOURCE.join('\n')}</pre>
+			<div class="note wide" data-note="wide"><Image src={wide} alt="" quality={86} loading="lazy" /></div>
+			<div class="note narrow" data-note="narrow"><Image src={high} alt="" quality={86} loading="lazy" /></div>
+		</figure>
+		<canvas data-ink aria-hidden="true"></canvas>
+		<canvas data-letters aria-hidden="true"></canvas>
+	</div>
+</section>
+
+<script>
+	import { playText } from '../film/text';
+	const root = document.querySelector<HTMLElement>('[data-scene]');
+	if (root && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+		playText(root).catch((why) => {
+			delete root.dataset.plays;
+			console.warn('The scene cannot play:', why);
+		});
+</script>
+
+<style>
+	.stage {
+		position: relative;
+		display: grid;
+		gap: clamp(1.25rem, 4svh, 3rem);
+		max-width: 80rem;
+		margin: 0 auto;
+		padding: clamp(2rem, 9svh, 5.5rem) clamp(1.25rem, 5vw, 4.5rem) clamp(1.25rem, 5svh, 3rem);
+	}
+	.words {
+		position: relative;
+		z-index: 1;
+		text-align: center;
+	}
+	h2 {
+		margin: 0;
+		font: 560 clamp(2.4rem, 1.4rem + 4.4vw, 4.75rem)/1 var(--font-display);
+		letter-spacing: 0;
+	}
+	p {
+		max-width: 34rem;
+		margin: 0.9rem auto 0;
+		color: var(--muted);
+		font-size: clamp(1rem, 0.95rem + 0.25vw, 1.1875rem);
+		line-height: 1.5;
+		text-wrap: balance;
+	}
+	figure {
+		display: grid;
+		justify-items: center;
+		gap: 2.5rem;
+		min-width: 0;
+		margin: 0;
+	}
+	pre {
+		max-width: 100%;
+		margin: 0;
+		padding: 1.1rem 1.4rem;
+		overflow-x: auto;
+		border-radius: 6px;
+		background: var(--code-ground);
+		font: 400 0.9rem/1.62 var(--font-code);
+	}
+	.note {
+		position: relative;
+		overflow: hidden;
+		border-radius: 10px;
+	}
+	.note::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1px solid #34457c;
+		border-radius: inherit;
+	}
+	.note :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.wide {
+		display: none;
+	}
+	canvas {
+		display: none;
+	}
+	@media (min-width: 48rem) {
+		.wide {
+			display: block;
+		}
+		.narrow {
+			display: none;
+		}
+	}
+	/* The page scrolls as always. Only the stage stays in view until the scene is over. */
+	.scene[data-plays] {
+		height: 400svh;
+	}
+	[data-plays] .stage {
+		position: sticky;
+		top: 0;
+		grid-template-rows: auto 1fr;
+		height: 100svh;
+		max-width: none;
+		padding-inline: max(clamp(1.25rem, 5vw, 4.5rem), (100vw - 80rem) / 2);
+		overflow: hidden;
+	}
+	[data-plays] figure {
+		position: relative;
+		align-self: stretch;
+	}
+	[data-plays] pre {
+		visibility: hidden;
+		position: absolute;
+	}
+	[data-plays] .note {
+		position: absolute;
+		top: 0;
+		left: 0;
+		opacity: 0;
+		will-change: opacity, clip-path;
+	}
+	[data-plays] canvas {
+		display: block;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+</style>

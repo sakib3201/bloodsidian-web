@@ -1,0 +1,46 @@
+/// Letters that melt, run somewhere else, and become part of something new. Everything follows from how far the page is
+/// scrolled, so it runs backwards as well.
+namespace film
+
+/// How much of the scene one letter needs for its way.
+pub const WAY: f32 = 0.27
+
+/// Where a melted letter is, where it was a moment before, and how liquid it is.
+@derive(Copy)
+pub struct Ink { x: f32, y: f32, tail_x: f32, tail_y: f32, hot: f32 }
+
+fn along(u: f32, from: (f32, f32), to: (f32, f32), bend: f32) -> (f32, f32) {
+    let ((ax, ay), (bx, by)) = (from, to)
+    let go = ease(u, 0.12, 1.0)
+    let (dx, dy) = (bx - ax, by - ay)
+    // A bow to one side of the straight way, and first it sinks a little by its weight.
+    let (cx, cy) = ((ax + bx) * 0.5 - dy * bend, (ay + by) * 0.5 + dx * bend)
+    let (a, b, c) = ((1.0 - go) * (1.0 - go), 2.0 * go * (1.0 - go), go * go)
+    let sag = 9.0 * ease(u, 0.0, 0.3) * (1.0 - go)
+    (a * ax + b * cx + c * bx, a * ay + b * cy + c * by + sag)
+}
+
+/// `start` is when the letter begins to melt.
+pub fn ink(p: f32, start: f32, from: (f32, f32), to: (f32, f32), bend: f32) -> Ink {
+    let u = std.num.clamp((p - start) / WAY, 0.0, 1.0)
+    let (x, y) = along(u, from, to, bend)
+    let (tail_x, tail_y) = along(std.num.max(u - 0.05, 0.0), from, to, bend)
+    Ink { x, y, tail_x, tail_y, hot: ease(u, 0.0, 0.22) * (1.0 - ease(u, 0.86, 1.0)) }
+}
+
+/// For each letter six numbers go in (from x and y, to x and y, start, bend) and five come out, as `Ink` has them.
+@export("film_ink")
+pub fn film_ink(p: f32, letters: [f32], mut out: [f32]) -> bool {
+    let n = letters.len() / 6
+    if out.len() < n * 5 { return false }
+    for i in 0..n {
+        let k = i * 6
+        let v = ink(p, letters[k + 4], (letters[k], letters[k + 1]), (letters[k + 2], letters[k + 3]), letters[k + 5])
+        out[i * 5] = v.x
+        out[i * 5 + 1] = v.y
+        out[i * 5 + 2] = v.tail_x
+        out[i * 5 + 3] = v.tail_y
+        out[i * 5 + 4] = v.hot
+    }
+    true
+}

@@ -10,6 +10,9 @@
   `src/components/Opening.astro` and `src/film/opening.ts` together.
 - **Speed:** the picture is drawn in parts (`PARTS` in `src/film/liquid.ts`), each with a small program and only where it
   can be. The app behind the name is a still picture; `tools/app-shots.sh` bakes its fade. Measure after every change.
+- **Scroll scenes** share one look: what moves is liquid, what is finished is obsidian with light in its cracks, and each ends
+  in a still picture of the real app. The lamps are in `src/film/light.glsl`. How far the page is scrolled decides
+  everything. `node tools/scene-shots.mjs 0,0.4,1` draws moments of one (set `PORT`).
 - **Colours and fonts** come from `src/styles/tokens.css`, which repeats the app's values.
 - **Only true statements** about the app: check them in `../bloodsidian/README.md`.
 - **Never copy text or pictures from the real vault.** Use made-up notes, such as those in `../bloodsidian/testdata/vault/`.

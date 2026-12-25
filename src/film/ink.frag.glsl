@@ -1,0 +1,102 @@
+#version 300 es
+// Liquid and stone for the scroll scenes, seen from the front. All places are in CSS pixels, from the top left. The drops are
+// already in `field`: every one adds a soft hill, and where the hills together are high enough there is liquid.
+precision highp float;
+//LIGHT
+uniform vec2 size;          // of the picture
+uniform float density;      // pixels in one CSS pixel
+uniform float unit;         // how large things are
+uniform float shown;
+uniform vec4 boxes[6];      // middle, and half the size
+uniform vec3 states[6];     // how full of liquid, how far turned to stone, and how round the corners are
+uniform sampler2D field;
+out vec4 color;
+
+const float LEVEL = 0.66;
+
+float boxDistance(vec2 p, int i) {
+	vec2 q = abs(p - boxes[i].xy) - boxes[i].zw * mix(0.25, 1.0, states[i].x) + states[i].z;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - states[i].z;
+}
+
+float hill(vec2 p) {
+	float all = texture(field, vec2(p.x, size.y - p.y) / size).r;
+	for (int i = 0; i < 6; i++) {
+		if (states[i].x <= 0.0) continue;
+		float h = clamp(LEVEL - boxDistance(p, i) / (11.0 * unit), 0.0, 1.0);
+		all += h * smoothstep(0.0, 0.25, states[i].x);
+	}
+	return all;
+}
+
+float dome(float h) {
+	// However many drops lie on each other, it gets hardly any higher.
+	return 1.0 - exp(-max(h - LEVEL, 0.0) * 2.0);
+}
+
+vec3 liquid(vec2 p, vec3 n) {
+	float facing = clamp(n.z, 0.0, 1.0), rim = pow(1.0 - facing, 2.0);
+	vec3 lamp = normalize(vec3(-0.75, 0.62, 0.35)), d = vec3(0.0, 0.0, -1.0);
+	float lit = clamp(dot(n, lamp), 0.0, 1.0);
+	float gathered = pow(clamp(dot(n, -lamp) * 0.6 + dot(refract(d, n, 0.7), -lamp) * 0.5 + 0.22, 0.0, 1.0), 2.4);
+	vec3 c = DEEP * (0.9 + 1.3 * lit * lit) + vec3(0.03, 0.16, 1.0) * (0.08 + 1.5 * gathered + 0.35 * rim) + BLUE * 0.3 * smoothstep(0.45, 0.95, lit);
+	return c + studio(reflect(d, n)) * vec3(0.66, 0.80, 1.0) * (0.09 + 0.95 * pow(1.0 - facing, 5.0));
+}
+
+vec3 stone(vec2 p, float inside, vec2 out_, float run) {
+	mat2 lean = mat2(1.05, -0.62, 0.34, 0.74);
+	vec2 at = lean * p / (34.0 * unit), home = floor(at), middle, own;
+	float first = 9.0, gap = 9.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 c = home + vec2(x, y), to = c + 0.1 + 0.8 * scatter(c) - at;
+		if (dot(to, to) < first) { first = dot(to, to); middle = to; own = c; }
+	}
+	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+		vec2 c = own + vec2(x, y), to = c + 0.1 + 0.8 * scatter(c) - at;
+		if (x != 0 || y != 0) gap = min(gap, dot(0.5 * (middle + to), normalize(to - middle)));
+	}
+	vec2 any = scatter(own + 7.3);
+	float edge = smoothstep(7.0 * unit, 5.0 * unit, inside);
+	vec3 n = normalize(vec3((any - 0.5) * 0.8 + out_ * edge * 1.1, 1.0));
+	float lit = clamp(dot(n, normalize(vec3(-0.75, 0.62, 0.35))), 0.0, 1.0);
+	// The middle stays dark, because there a word is written.
+	vec3 c = vec3(0.0035, 0.0040, 0.0065) + vec3(0.030, 0.038, 0.065) * lit * lit * (0.3 + edge);
+	c += vec3(0.50, 0.60, 0.80) * smoothstep(0.84, 0.95, lit) * edge * 0.6;
+	c += vec3(0.30, 0.42, 0.78) * smoothstep(1.8 * unit, 0.3 * unit, inside) * (0.35 + 0.9 * lit);
+	float calm = mix(0.30, 1.0, smoothstep(4.0 * unit, 14.0 * unit, abs(inside - 21.0 * unit)));
+	c += calm * (vec3(0.05, 0.20, 1.0) * (0.22 + 1.9 * run) * smoothstep(0.045, 0.0, gap) + vec3(0.30, 0.50, 1.0) * run * smoothstep(0.018, 0.0, gap) + vec3(0.006, 0.035, 0.30) * run * exp(-gap * 8.0));
+	return c;
+}
+
+void main() {
+	vec2 p = vec2(gl_FragCoord.x, size.y * density - gl_FragCoord.y) / density;
+	float h = hill(p);
+	float slope = max(length(vec2(dFdx(h), dFdy(h))), 1e-4);
+	float cover = smoothstep(-0.7, 0.7, (h - LEVEL) / slope) * shown;
+	if (cover <= 0.0) {
+		// A weak glow around the liquid.
+		float glow = h * h * 0.10 * shown;
+		color = vec4(vec3(0.10, 0.22, 0.85) * glow, 0.0);
+		return;
+	}
+	float e = 1.6 * unit;
+	vec2 up = vec2(dome(hill(p + vec2(e, 0.0))) - dome(hill(p - vec2(e, 0.0))), dome(hill(p + vec2(0.0, e))) - dome(hill(p - vec2(0.0, e)))) / (2.0 * e);
+	vec3 n = normalize(vec3(-up.x, up.y, 0.070 / unit));
+	float run = lightning(vec2(p.x, -p.y) / (150.0 * unit), length(p - size * vec2(0.0, 0.5)) / (150.0 * unit));
+	vec3 c = liquid(p, n) + vec3(0.12, 0.26, 1.0) * run * 0.35;
+	for (int i = 0; i < 6; i++) {
+		if (states[i].y <= 0.0) continue;
+		// Small chips out of the edges.
+		vec2 grain = p / unit;
+		float chip = 1.6 * unit * smoothstep(0.35, 1.0, abs(fract(grain.x * 0.021 + grain.y * 0.033) * 2.0 - 1.0) * abs(fract(grain.y * 0.027 - grain.x * 0.017) * 2.0 - 1.0));
+		float d = boxDistance(p, i) + chip;
+		if (d > 1.0) continue;
+		vec2 out_ = vec2(boxDistance(p + vec2(1.0, 0.0), i) - d + chip, -(boxDistance(p + vec2(0.0, 1.0), i) - d + chip));
+		// It hardens from the edges to the middle.
+		float hard = smoothstep(0.0, 0.25, states[i].y * 1.25 + d / (min(boxes[i].z, boxes[i].w) * 1.0) * (1.0 - states[i].y) * -1.0 - 1.0 + states[i].y);
+		c = mix(c, stone(p, -d, out_, run), hard * smoothstep(1.0, -0.5, d));
+	}
+	c = c / (1.0 + max(c - 0.75, 0.0));
+	c = mix(12.92 * c, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+	color = vec4(clamp(c, 0.0, 1.0) * cover, cover);
+}
