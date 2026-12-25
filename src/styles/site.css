@@ -1,0 +1,36 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+html {
+	background: var(--ground);
+	color: var(--text);
+	font: 400 1.1875rem/1.58 var(--font);
+	-webkit-text-size-adjust: 100%;
+}
+body {
+	margin: 0;
+}
+h1,
+h2 {
+	font-weight: 650;
+	letter-spacing: -0.025em;
+	text-wrap: balance;
+}
+a {
+	color: var(--link);
+	text-underline-offset: 0.2em;
+}
+:focus-visible {
+	outline: 2px solid var(--blue);
+	outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
