@@ -46,13 +46,13 @@ test "going back gives the same picture as going there directly" {
     for i in 0..POINTS { assert f.ring.height[i] == g.ring.height[i] }
 }
 
-test "the tagline waits for the drop and then stands" {
+test "the word waits for the drop and then stands" {
     let f = Film.new()
     f.seek(2.2)
     assert f.now().rise == 0.0
-    f.seek(4.5)
+    f.seek(4.6)
     let n = f.now()
-    assert n.rise == 1.0 && n.dry == 1.0 && n.rest == 1.0
+    assert n.rise == 1.0 && n.rest == 1.0
 }
 
 test "the drop touches the surface when the waves start" {
@@ -81,4 +81,39 @@ test "asking for the same moment again does not start over" {
     f.ring.height[200] = 0.25
     f.seek(3.1)
     assert f.steps == steps && f.ring.height[200] == 0.25
+}
+
+test "distances are below zero inside, above outside, and right" {
+    let ink = [if i % 40 >= 10 && i % 40 < 30 && i / 40 >= 5 && i / 40 < 25 { 255u8 } else { 0u8 } for i in 0..1200u64]
+    let out = [0.0f32 for _ in 0..2400]
+    shape(ink, 40, 30, 1, mut out)
+    // Five places in from the left edge, and five out.
+    assert (out[2 * (15 * 40 + 14)] + 5.0).abs() < 0.6
+    // The ridge in the middle, 10 deep, is rounded a little.
+    assert out[2 * (15 * 40 + 19)] < -8.0 && out[2 * (15 * 40 + 19)] > -10.1
+    assert (out[2 * (15 * 40 + 4)] - 6.0).abs() < 1.01
+    // Outside a corner it is the straight way to the corner.
+    assert (out[2 * (1 * 40 + 6)] - 5.66).abs() < 1.01
+}
+
+test "a hand melts the word, and then it pulls itself together" {
+    let w = Word.new()
+    assert !w.flow(0.05)
+    w.hand = Hand { x: 0.0, y: 0.5, vx: 3.0, vy: 0.0, weight: 1.0 }
+    for _ in 0..12 { assert w.flow(0.05) }
+    assert w.unrest() > 0.4 && w.unrest() <= 4.0
+    w.hand = Hand {}
+    let times: u64 = 0
+    while w.flow(0.05) && times < 400 { times += 1 }
+    assert times > 20 && times < 200
+    assert w.unrest() == 0.0
+}
+
+test "the word starts below the surface and ends whole and hard" {
+    for i in 0..21 {
+        let x = i.to_f32() * 0.4 - 4.0
+        assert front(x, RISES, 1.5) < 0.0
+        assert front(x, STANDS + 0.9, 1.5) > 1.6
+    }
+    assert warmth(0.0, RISES, 1.5) == 1.0 && warmth(0.0, HARD, 1.5) == 0.0
 }

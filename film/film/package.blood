@@ -2,5 +2,5 @@
 Package {
     name: "film"
     version: "0.1.0"
-    ffi: .Some { value: Ffi { symbols: ["film_open", "film_seek", "film_values", "film_waves", "film_touch", "film_flow"] } }
+    ffi: .Some { value: Ffi { symbols: ["film_open", "film_seek", "film_values", "film_waves", "film_touch", "film_flow", "film_word", "film_hand", "film_sheet", "film_shape"] } }
 }

@@ -6,6 +6,8 @@
   No React, Tailwind or animation library unless Sakib agrees.
 - **The film** follows the scroll position in both directions and never takes over scrolling. Its words are also real text in
   the page. Without motion or WebAssembly, still pictures take its place.
+- **The name** is a normal heading; the canvas draws over it. When the font, `WEIGHT` or `LINE` change, change them in
+  `src/components/Opening.astro` and `src/film/opening.ts` together.
 - **Colours and fonts** come from `src/styles/tokens.css`, which repeats the app's values.
 - **Only true statements** about the app: check them in `../bloodsidian/README.md`.
 - **Never copy text or pictures from the real vault.** Use made-up notes, such as those in `../bloodsidian/testdata/vault/`.

@@ -1,4 +1,4 @@
-/// The opening: a drop hangs, falls and lands, and the tagline rises. Everything follows from the time alone, so the page
+/// The opening: a drop hangs, falls and lands, and its liquid climbs up as the name (`word.blood`). Everything follows from the time alone, so the page
 /// can jump to any moment. One unit is about the width of the drop.
 namespace film
 
@@ -16,9 +16,8 @@ pub const BREAKS: f32 = 1.7
 const PULL: f32 = 13.0
 /// When the drop touches the surface.
 pub const LANDS: f32 = 2.16
-/// The tagline starts to rise, and stands.
-const RISES: f32 = 2.55
-const STANDS: f32 = 3.95
+/// How long the crown of the splash stands.
+const CROWN: f32 = 0.95
 
 /// How many rings a visitor can have on the liquid at once.
 pub const TOUCHES: u64 = 3
@@ -29,7 +28,7 @@ pub struct Waves { height: Vec<f32>, speed: Vec<f32> }
 /// A ring that a visitor made. `steps` is how long ago, and nothing before the first one.
 pub struct Touch { waves: Waves, steps: Option<u64> = .None }
 
-pub struct Film { time: f32 = 0.0, steps: u64 = 0, ring: Waves, touches: Vec<Touch>, rest: f32 = 0.0 }
+pub struct Film { time: f32 = 0.0, steps: u64 = 0, ring: Waves, touches: Vec<Touch>, rest: f32 = 0.0, word: Word }
 
 fn Waves.new() -> Waves { Waves { height: [0.0 for _ in 0..POINTS], speed: [0.0 for _ in 0..POINTS] } }
 
@@ -41,13 +40,15 @@ pub struct Now {
     /// The thread it hangs from: how thick it is and where it ends.
     thread: f32, thread_top: f32
     light: f32
-    /// How far the tagline has risen, how much of the liquid has run off it, and how far the rest of the page has come.
-    rise: f32, dry: f32, rest: f32
+    /// The splash: how wide its wall is below and above, how high and how thick, and how far its beads have flown off.
+    crown_low: f32, crown_high: f32, crown_tall: f32, crown_thick: f32, crown_fly: f32
+    /// How far the word has climbed, and how far the rest of the page has come.
+    rise: f32, rest: f32
     /// Nothing moves any more.
     done: bool
 }
 
-pub fn Film.new() -> Film { Film { ring: Waves.new(), touches: [Touch { waves: Waves.new() } for _ in 0..TOUCHES] } }
+pub fn Film.new() -> Film { Film { ring: Waves.new(), touches: [Touch { waves: Waves.new() } for _ in 0..TOUCHES], word: Word.new() } }
 
 /// From 0 to 1 between two moments, starting and ending gently.
 fn ease(t: f32, from: f32, to: f32) -> f32 {
@@ -74,14 +75,19 @@ pub fn Film.now(f: Film) -> Now {
     // Hanging, the weight pulls it long. Free, it swings between long and flat, and falls slightly long.
     let stretch = if free <= 0.0 { 1.0 + 0.10 * ease(t, 0.4, BREAKS) } else { 1.0 + 0.10 * (-5.0 * free).exp() * (22.0 * free).cos() + 0.05 * std.num.min(free * 3.0, 1.0) }
     let thin = 1.0 - ease(t, 0.55, BREAKS)
-    let calm = t > STANDS + 0.6 && f.ring.energy() < 0.00012
+    let s = std.num.clamp((t - LANDS) / CROWN, 0.0, 1.0)
+    // Thrown up fast, it falls back slowly.
+    let tall = if t > LANDS { 1.02 * (s.sqrt() * 3.1415927).sin() } else { 0.0 }
+    let calm = t > HARD + 0.1 && f.ring.energy() < 0.00012
     Now {
         y, stretch
         thread: if free <= 0.0 { 0.012 + 0.10 * thin * thin } else { 0.012 * std.num.max(1.0 - free * 6.0, 0.0) }
         // The broken thread runs back into the drop.
         thread_top: if free <= 0.0 { TOP } else { y + std.num.max((TOP - y) * (1.0 - settle(free, 0.0, 0.2)), 0.0) }
         light: ease(t, 0.05, 1.1)
-        rise: settle(t, RISES, STANDS), dry: ease(t, RISES + 0.35, STANDS + 0.25), rest: ease(t, STANDS - 0.35, STANDS + 0.45)
+        crown_low: 0.36 + 0.62 * s.sqrt(), crown_high: 0.44 + 0.98 * s.sqrt(), crown_tall: std.num.max(tall, 0.0)
+        crown_thick: 0.05 * (1.0 - s) + 0.006, crown_fly: s * s * 0.5
+        rise: settle(t, RISES, STANDS), rest: ease(t, STANDS - 0.35, STANDS + 0.45)
         done: calm || t > 14.0
     }
 }
@@ -143,7 +149,7 @@ pub fn Film.flow(mut f: Film, seconds: f32) -> bool {
             f.touches[i].steps = .Some(n + 1)
         }
     }
-    let moves = false
+    let moves = f.word.flow(seconds)
     for i in 0..TOUCHES {
         let .Some(n) = f.touches[i].steps else { continue }
         if n > 480 && f.touches[i].waves.energy() < 0.0002 { f.touches[i] = Touch { waves: Waves.new() } } else { moves = true }
@@ -175,15 +181,52 @@ pub fn film_seek(film: u64, seconds: f32) -> bool {
     true
 }
 
-/// Writes `Now` as ten numbers, the drop's radius first.
+/// Writes `Now` as fourteen numbers, the drop's radius first.
 @export("film_values")
 pub fn film_values(film: u64, mut out: [f32]) -> bool {
     let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
     defer { std.hot.box_put<Film>(film, move f) }
-    if out.len() < 10 { return false }
+    if out.len() < 14 { return false }
     let n = f.now()
-    let all: [f32; 10] = [RADIUS, n.y, n.stretch, n.thread, n.thread_top, n.light, n.rise, n.dry, n.rest, if n.done { 1.0 } else { 0.0 }]
-    for i in 0..10 { out[i] = all[i] }
+    let all: [f32; 14] = [RADIUS, n.y, n.stretch, n.thread, n.thread_top, n.light, n.crown_low, n.crown_high, n.crown_tall, n.crown_thick, n.crown_fly, n.rise, n.rest, if n.done { 1.0 } else { 0.0 }]
+    for i in 0..14 { out[i] = all[i] }
+    true
+}
+
+/// Where the word is, in units.
+@export("film_word")
+pub fn film_word(film: u64, left: f32, bottom: f32, width: f32, height: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.left = left
+    f.word.bottom = bottom
+    f.word.width = width
+    f.word.height = height
+    true
+}
+
+@export("film_hand")
+pub fn film_hand(film: u64, x: f32, y: f32, vx: f32, vy: f32, weight: f32) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    f.word.hand = Hand { x, y, vx, vy, weight }
+    true
+}
+
+@export("film_sheet")
+pub fn film_sheet(film: u64, mut out: [f32]) -> bool {
+    let .Some(f) = std.hot.try_box_take<Film>(film) else { return false }
+    defer { std.hot.box_put<Film>(film, move f) }
+    if out.len() < COLS * ROWS * 4 { return false }
+    f.word.write(f.time, mut out)
+    true
+}
+
+@export("film_shape")
+pub fn film_shape(ink: [u8], width: u32, height: u32, soft: u32, mut out: [f32]) -> bool {
+    let (w, h) = (width.to_u64(), height.to_u64())
+    if w < 2 || h < 2 || ink.len() < w * h || out.len() < w * h * 2 { return false }
+    shape(ink, w, h, soft.to_u64(), mut out)
     true
 }
 

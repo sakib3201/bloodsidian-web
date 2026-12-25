@@ -1,0 +1,217 @@
+/// The word that the liquid turns into: its shape as distances, and a sheet of springs that melts, sags and cools.
+namespace film
+
+/// The sheet over the word. It has one more job than being pretty: it is small enough to send to the screen every frame.
+pub const COLS: u64 = 72
+pub const ROWS: u64 = 24
+const BEAT: f32 = 0.0083333333
+/// The liquid climbs from RISES on, and stands at STANDS.
+pub const RISES: f32 = 2.62
+pub const STANDS: f32 = 4.1
+/// Then it hardens, from the top down.
+pub const HARD: f32 = 5.7
+
+pub struct Word {
+    left: f32 = -1.0, bottom: f32 = 0.0, width: f32 = 2.0, height: f32 = 1.0
+    /// How far each place is pushed aside, and how fast it moves.
+    x: Vec<f32>, y: Vec<f32>, vx: Vec<f32>, vy: Vec<f32>
+    /// How molten a visitor made it, from 0 to 1.
+    heat: Vec<f32>
+    hand: Hand = Hand {}
+    rest: f32 = 0.0
+}
+
+/// Where a visitor's finger is, how fast it moves, and how much it counts.
+@derive(Copy)
+pub struct Hand { x: f32 = 0.0, y: f32 = 0.0, vx: f32 = 0.0, vy: f32 = 0.0, weight: f32 = 0.0 }
+
+pub fn Word.new() -> Word {
+    let zeros = [0.0f32 for _ in 0..COLS * ROWS]
+    Word { x: zeros.clone(), y: zeros.clone(), vx: zeros.clone(), vy: zeros.clone(), heat: zeros }
+}
+
+fn Word.place(w: Word, col: u64, row: u64) -> (f32, f32) {
+    (w.left + w.width * (col.to_f32() + 0.5) / COLS.to_f32(), w.bottom + w.height * (row.to_f32() + 0.5) / ROWS.to_f32())
+}
+
+/// How high the liquid has climbed at a place: from the middle outwards, in tongues that become even.
+pub fn front(x: f32, t: f32, height: f32) -> f32 {
+    let late = 0.16 * x.abs() + 0.07 * (x * 5.3).sin() + 0.05 * (x * 11.7 + 1.0).sin()
+    let up = settle(t, RISES + std.num.max(late, 0.0), STANDS)
+    let tongues = 0.16 * (x * 7.1 + 0.6).sin() * (x * 17.3).cos() * up * (1.0 - up) * 4.0
+    -0.25 + up * (height + 0.55) + tongues
+}
+
+/// How liquid the film itself has left a place.
+pub fn warmth(y: f32, t: f32, height: f32) -> f32 {
+    let up = std.num.clamp(y / height, 0.0, 1.0)
+    1.0 - ease(t, STANDS - 0.55 + 0.5 * (1.0 - up), HARD - 0.45 * up)
+}
+
+fn Word.step(mut w: Word, dt: f32) {
+    let h = w.hand
+    for row in 0..ROWS {
+        for col in 0..COLS {
+            let i = row * COLS + col
+            let (px, py) = w.place(col, row)
+            let (dx, dy) = (px - h.x, py - h.y)
+            let near = h.weight * (-(dx * dx + dy * dy) / 0.11).exp()
+            let left = if col > 0 { i - 1 } else { i }
+            let right = if col + 1 < COLS { i + 1 } else { i }
+            let under = if row > 0 { i - COLS } else { i }
+            let over = if row + 1 < ROWS { i + COLS } else { i }
+            let (x, y, heat) = (w.x[i], w.y[i], w.heat[i])
+            // Molten glass is soft and pulled down by its weight; cold glass is stiff and rings for a moment.
+            let stiff = 230.0 - 150.0 * heat
+            let rub = 7.0 + 5.0 * heat
+            let ax = 900.0 * (w.x[left] + w.x[right] + w.x[under] + w.x[over] - 4.0 * x) - stiff * x - rub * w.vx[i] + near * (h.vx * 30.0 + dx * 60.0)
+            let ay = 900.0 * (w.y[left] + w.y[right] + w.y[under] + w.y[over] - 4.0 * y) - stiff * y - rub * w.vy[i] + near * (h.vy * 30.0 + dy * 60.0) - 9.0 * heat
+            w.vx[i] = w.vx[i] + ax * dt
+            w.vy[i] = w.vy[i] + ay * dt
+            let spread = (w.heat[left] + w.heat[right] + w.heat[under] + w.heat[over] - 4.0 * heat) * 5.0
+            w.heat[i] = std.num.clamp(heat + (spread + near * 17.0 * (1.0 - heat) - 0.8 * heat) * dt, 0.0, 1.0)
+        }
+    }
+    for i in 0..COLS * ROWS {
+        // The feet stay in the liquid.
+        w.x[i] = std.num.clamp(w.x[i] + w.vx[i] * dt, -0.4, 0.4)
+        w.y[i] = std.num.clamp(w.y[i] + w.vy[i] * dt, -0.4, 0.4)
+    }
+}
+
+/// How much is still going on.
+pub fn Word.unrest(w: Word) -> f32 {
+    let most: f32 = 0.0
+    for i in 0..COLS * ROWS { most = std.num.max(most, std.num.max(w.heat[i], std.num.max((w.x[i] * 4.0).abs(), std.num.max((w.vx[i] * 0.4).abs(), (w.vy[i] * 0.4).abs())))) }
+    most
+}
+
+/// Lets some time pass. False when nothing moves any more.
+pub fn Word.flow(mut w: Word, seconds: f32) -> bool {
+    if w.hand.weight < 0.002 && w.unrest() < 0.012 {
+        if w.unrest() > 0.0 {
+            w.calm()
+            return true
+        }
+        return false
+    }
+    w.rest = std.num.min(w.rest + std.num.max(seconds, 0.0), 0.06)
+    while w.rest >= BEAT {
+        w.rest -= BEAT
+        w.step(BEAT)
+    }
+    true
+}
+
+pub fn Word.calm(mut w: Word) {
+    for i in 0..COLS * ROWS {
+        w.x[i] = 0.0
+        w.y[i] = 0.0
+        w.vx[i] = 0.0
+        w.vy[i] = 0.0
+        w.heat[i] = 0.0
+    }
+}
+
+/// Writes four numbers for each place: pushed to the right, pushed up, how molten, and how far below the front it is.
+pub fn Word.write(w: Word, t: f32, mut out: [f32]) {
+    let tall = w.height + w.bottom
+    for row in 0..ROWS {
+        for col in 0..COLS {
+            let i = row * COLS + col
+            let (px, py) = w.place(col, row)
+            out[4 * i] = w.x[i]
+            out[4 * i + 1] = w.y[i]
+            out[4 * i + 2] = std.num.max(w.heat[i], warmth(py, t, tall))
+            out[4 * i + 3] = front(px, t, tall) - py
+        }
+    }
+}
+
+/// The lower envelope of parabolas, for one line: the squared distance to the nearest place, by Felzenszwalb and
+/// Huttenlocher.
+fn nearest(mut f: Vec<f32>, n: u64, mut v: Vec<u64>, mut z: Vec<f32>, mut d: Vec<f32>) {
+    let k: u64 = 0
+    v[0] = 0
+    z[0] = -1.0e20
+    z[1] = 1.0e20
+    for q in 1..n {
+        let s: f32 = 0.0
+        loop {
+            let r = v[k]
+            let (a, b) = (q.to_f32(), r.to_f32())
+            s = (f[q] - f[r] + a * a - b * b) / (2.0 * (a - b))
+            if s > z[k] || k == 0 { break }
+            k -= 1
+        }
+        if s > z[k] { k += 1 }
+        v[k] = q
+        z[k] = s
+        z[k + 1] = 1.0e20
+    }
+    k = 0
+    for q in 0..n {
+        while z[k + 1] < q.to_f32() { k += 1 }
+        let far = q.to_f32() - v[k].to_f32()
+        d[q] = f[v[k]] + far * far
+    }
+    for q in 0..n { f[q] = d[q] }
+}
+
+fn distances(mut grid: Vec<f32>, w: u64, h: u64) {
+    let n = std.num.max(w, h)
+    let line = [0.0f32 for _ in 0..n]
+    let d = [0.0f32 for _ in 0..n]
+    let z = [0.0f32 for _ in 0..n + 1]
+    let v = [0u64 for _ in 0..n]
+    for x in 0..w {
+        for y in 0..h { line[y] = grid[y * w + x] }
+        nearest(mut line, h, mut v, mut z, mut d)
+        for y in 0..h { grid[y * w + x] = line[y] }
+    }
+    for y in 0..h {
+        for x in 0..w { line[x] = grid[y * w + x] }
+        nearest(mut line, w, mut v, mut z, mut d)
+        for x in 0..w { grid[y * w + x] = line[x] }
+    }
+}
+
+/// Averages along a line of places, `r` to each side.
+fn soften(mut a: Vec<f32>, start: u64, gap: u64, n: u64, r: u64, mut line: Vec<f32>) {
+    for i in 0..n { line[i] = a[start + i * gap] }
+    let sum: f32 = line[0] * r.to_f32()
+    for i in 0..r + 1 { sum += line[std.num.min(i, n - 1)] }
+    for i in 0..n {
+        a[start + i * gap] = sum / (2 * r + 1).to_f32()
+        sum += line[std.num.min(i + r + 1, n - 1)] - line[if i > r { i - r } else { 0 }]
+    }
+}
+
+/// From a picture of the word, one byte for each place, to two numbers for each: the distance to the edge, below zero
+/// inside, and the same for a softer, liquid form of the word.
+pub fn shape(ink: [u8], w: u64, h: u64, soft: u64, mut out: [f32]) {
+    let n = w * h
+    let outside = [0.0f32 for _ in 0..n]
+    let inside = [0.0f32 for _ in 0..n]
+    for i in 0..n {
+        let a = ink[i].to_f32() / 255.0
+        let d = 0.5 - a
+        outside[i] = if a <= 0.0 { 1.0e10 } else if d > 0.0 { d * d } else { 0.0 }
+        inside[i] = if a >= 1.0 { 1.0e10 } else if d < 0.0 { d * d } else { 0.0 }
+    }
+    distances(mut outside, w, h)
+    distances(mut inside, w, h)
+    for i in 0..n { outside[i] = outside[i].sqrt() - inside[i].sqrt() }
+    let line = [0.0f32 for _ in 0..std.num.max(w, h)]
+    // The corners of single places would show as teeth in the cut glass.
+    for y in 0..h { soften(mut outside, y * w, 1, w, 1, mut line) }
+    for x in 0..w { soften(mut outside, x, w, h, 1, mut line) }
+    for y in 0..h { soften(mut outside, y * w, 1, w, 2, mut line) }
+    for x in 0..w { soften(mut outside, x, w, h, 2, mut line) }
+    for i in 0..n { out[2 * i] = outside[i] }
+    for _ in 0..3 {
+        for y in 0..h { soften(mut outside, y * w, 1, w, soft, mut line) }
+        for x in 0..w { soften(mut outside, x, w, h, soft, mut line) }
+    }
+    for i in 0..n { out[2 * i + 1] = outside[i] }
+}

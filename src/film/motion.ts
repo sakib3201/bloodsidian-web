@@ -4,12 +4,17 @@ interface Exports {
 	memory: WebAssembly.Memory;
 	__wasm_call_ctors(): void;
 	blood_alloc(bytes: number, align: number): number;
+	blood_free(at: number, bytes: number): void;
 	film_open(): bigint;
 	film_seek(film: bigint, seconds: number): number;
 	film_values(film: bigint, at: number, length: number): number;
 	film_waves(film: bigint, at: number, length: number): number;
 	film_touch(film: bigint, at: number): number;
 	film_flow(film: bigint, seconds: number): number;
+	film_word(film: bigint, left: number, bottom: number, width: number, height: number): number;
+	film_hand(film: bigint, x: number, y: number, vx: number, vy: number, weight: number): number;
+	film_sheet(film: bigint, at: number, length: number): number;
+	film_shape(ink: number, inkLength: number, width: number, height: number, soft: number, at: number, length: number): number;
 }
 
 /** These repeat constants of film.blood. */
@@ -17,6 +22,8 @@ export const POINTS = 256;
 export const REACH = 7;
 export const LANDS = 2.16;
 export const TOUCHES = 3;
+export const COLS = 72;
+export const ROWS = 24;
 
 export interface Moment {
 	radius: number;
@@ -26,10 +33,13 @@ export interface Moment {
 	threadTop: number;
 	light: number;
 	rise: number;
-	dry: number;
+	crown: [number, number, number, number];
+	beads: number;
 	rest: number;
 	done: boolean;
 	waves: Float32Array;
+	/** For each place of the word's sheet: pushed right, pushed up, how molten, how far below the climbing front. */
+	sheet: Float32Array;
 }
 
 export interface Motion {
@@ -38,6 +48,11 @@ export interface Motion {
 	touch(which: number): void;
 	/** Lets the visitor's rings go on. False when they are over. */
 	flow(seconds: number): boolean;
+	/** Where the word is, in units. */
+	word(left: number, bottom: number, width: number, height: number): void;
+	hand(x: number, y: number, vx: number, vy: number, weight: number): void;
+	/** From a picture of the word to distances from its edge, in pixels: sharp and soft by turns. */
+	shape(ink: Uint8Array, width: number, height: number, soft: number): Float32Array;
 }
 
 export async function loadMotion(url: string): Promise<Motion> {
@@ -48,19 +63,41 @@ export async function loadMotion(url: string): Promise<Motion> {
 	blood.__wasm_call_ctors();
 	const film = blood.film_open();
 	const size = POINTS * 2 * (TOUCHES + 1);
-	const values = blood.blood_alloc(40, 4);
+	const values = blood.blood_alloc(56, 4);
 	const waves = blood.blood_alloc(size * 4, 4);
+	const cells = COLS * ROWS * 4;
+	const sheet = blood.blood_alloc(cells * 4, 4);
 	const at = (seconds: number) => {
-		if (!blood.film_seek(film, seconds) || !blood.film_values(film, values, 10) || !blood.film_waves(film, waves, size)) {
+		if (!blood.film_seek(film, seconds) || !blood.film_values(film, values, 14) || !blood.film_waves(film, waves, size) || !blood.film_sheet(film, sheet, cells)) {
 			throw new Error('the film stopped');
 		}
 		// The memory can move when it grows, so look at it anew each time.
-		const v = new Float32Array(blood.memory.buffer, values, 10);
+		const v = new Float32Array(blood.memory.buffer, values, 14);
 		return {
 			radius: v[0], y: v[1], stretch: v[2], thread: v[3], threadTop: v[4],
-			light: v[5], rise: v[6], dry: v[7], rest: v[8], done: v[9] > 0,
+			light: v[5], crown: [v[6], v[7], v[8], v[9]] as Moment['crown'], beads: v[10],
+			rise: v[11], rest: v[12], done: v[13] > 0,
 			waves: new Float32Array(blood.memory.buffer, waves, size),
+			sheet: new Float32Array(blood.memory.buffer, sheet, cells),
 		};
 	};
-	return { at, touch: (which) => blood.film_touch(film, which), flow: (seconds) => blood.film_flow(film, seconds) !== 0 };
+	const shape: Motion['shape'] = (ink, width, height, soft) => {
+		const from = blood.blood_alloc(ink.length, 4);
+		const to = blood.blood_alloc(ink.length * 8, 4);
+		new Uint8Array(blood.memory.buffer, from, ink.length).set(ink);
+		const done = blood.film_shape(from, ink.length, width, height, soft, to, ink.length * 2);
+		const out = new Float32Array(blood.memory.buffer, to, ink.length * 2).slice();
+		blood.blood_free(from, ink.length);
+		blood.blood_free(to, ink.length * 8);
+		if (!done) throw new Error('the word has no shape');
+		return out;
+	};
+	return {
+		at,
+		shape,
+		touch: (which) => blood.film_touch(film, which),
+		flow: (seconds) => blood.film_flow(film, seconds) !== 0,
+		word: (...where) => blood.film_word(film, ...where),
+		hand: (...where) => blood.film_hand(film, ...where),
+	};
 }
