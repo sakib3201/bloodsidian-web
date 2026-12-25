@@ -8,6 +8,8 @@ Markdown files, such as an Obsidian vault, and shows links, callouts, embeds, co
 
 Without `--edit` it only reads: it cannot change a note.
 
+The source code is on [GitHub](https://github.com/sakib3201/bloodsidian), under the MIT licence, with a guide to building it.
+
 :::note
 This documentation is being written. The pages that follow will cover writing, shortcuts, diagrams and charts, script
 blocks, code changes, agents and the look.

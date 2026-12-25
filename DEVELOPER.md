@@ -33,11 +33,12 @@ bloodsidian-web/
 │   ├── demo/                demo page logic; blood/ is generated from the app
 │   ├── content/docs/docs/   documentation pages (Starlight)
 │   ├── styles/              tokens.css and page styles
+│   ├── source.ts            address of the app's source code
 │   └── assets/              generated app pictures used by the film
 ├── film/                    Blood source for public/film.wasm
 ├── demo/                    demo builder, font subsetting, example notes
 ├── notes/                   made-up sample vault for homepage pictures
-├── public/                  committed static outputs: film.wasm, demo/, fonts, favicon
+├── public/                  film.wasm and demo/ (generated, committed), favicon
 ├── tools/                   checks, screenshot tools, measurement scripts
 ├── astro.config.mjs         Astro, Starlight and the docs sidebar
 ├── wrangler.jsonc           Cloudflare static assets deploy config
@@ -117,7 +118,7 @@ Needs a built `../bloodsidian/bin/bloodsidian` and `magick`. The script copies `
 When notes in `notes/` change:
 
 1. Run `tools/app-shots.sh`.
-2. Check the positions and sizes the film expects in `src/film/diagram.ts`, `src/film/code.ts` and `src/film/veins.ts`, and update them if the note content moved.
+2. Check the positions and sizes the film expects in `src/film/diagram.ts`, `src/film/code.ts` and `src/film/graph.ts`, and update them if the note content moved.
 3. Look at the new pictures with the screenshot tools above and `npm run check`.
 
 ### Update measured numbers
@@ -177,6 +178,7 @@ All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so i
 | `tools/demo.mjs [browsers]` | Built `dist/`, Playwright browsers | Tests the demo and homepage links as a visitor would. Defaults to `chromium,firefox`. |
 | `tools/film-shots.mjs [moments]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the opening film. |
 | `tools/scene-shots.mjs [moments] [scenes]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the scroll scenes. |
+| `tools/gifs.mjs [home] [app]` | Built `dist/`, Playwright Chromium, `ffmpeg`; a graphics chip | Records the moving pictures of the READMEs: `docs/home.gif` here and `docs/images/demo.gif` in `../bloodsidian`. |
 | `tools/size.sh [rest] [rounds]` | Built app, Flathub Obsidian, `flatpak`, `kwin_wayland` | Measures memory and disk against Obsidian for `src/film/weight.ts`. |
 | `tools/speed.sh` | Sibling `bloodsidian` checkout and its benchmark | Measures the times for `src/film/speed.ts` and `src/components/Speed.astro`. |
 | `tools/many-notes.sh DIR` | Sibling `bloodsidian` checkout | Makes the 1,001 notes (about 7 MB) used by the measurements. |
