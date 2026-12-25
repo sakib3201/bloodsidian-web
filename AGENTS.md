@@ -17,7 +17,8 @@
 - **The demo** is the app from `../bloodsidian/web/`, not a copy of its ideas: mend the app there, then run `demo/build.sh`.
   Never edit `src/demo/blood/`. A visitor's text stays in their browser (`src/demo/keep.ts`) and is never sent or logged.
   After a change to it run `node tools/demo.mjs`, and look at `.shots/demo-*`.
-- **The last scene** draws liquid behind a normal link. The link and its words must work without it.
+- **The last button** is a normal link with an SVG stone (`src/film/shards.ts`, worked out while the site is built), and only CSS
+  moves it: no canvas, no WebAssembly. It must be complete and readable from the first moment, also without scripts.
 - **When notes in `notes/` change,** run `tools/app-shots.sh` and measure the places in `src/film/{diagram,code,graph}.ts` again.
 - **Numbers about size and memory** come only from `tools/size.sh` (about 7 minutes: `tools/size.sh 60 3`) and stand in `src/film/weight.ts`.
   It runs Obsidian with an empty profile on a hidden screen. Both stones are drawn in the measured proportion.

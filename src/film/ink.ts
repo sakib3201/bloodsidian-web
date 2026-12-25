@@ -58,8 +58,6 @@ export class Ink {
 	crack = [0, 0, 0, 1];
 	/** How much weaker the light is in the middle of a box, where something is written. */
 	quiet = 1;
-	/** So many of the first drops are pieces of long lines. They join without getting thicker where they meet. */
-	joined = 0;
 	/** 1 for a box that is a stone in Obsidian's purple, -1 for a small stone of our own that glows more. */
 	gems = new Float32Array(6);
 	/** How large the pieces of the stone are. */
@@ -132,14 +130,7 @@ export class Ink {
 			gl.uniform2f(gl.getUniformLocation(this.drops, 'size'), this.size[0], this.size[1]);
 			gl.bufferData(gl.ARRAY_BUFFER, drops.subarray(0, count * 6), gl.STREAM_DRAW);
 			gl.enable(gl.BLEND);
-			const joined = Math.min(this.joined, count);
-			if (joined) {
-				gl.blendEquation(gl.MAX);
-				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, joined);
-				gl.blendEquation(gl.FUNC_ADD);
-				gl.bufferData(gl.ARRAY_BUFFER, drops.subarray(joined * 6, count * 6), gl.STREAM_DRAW);
-			}
-			if (count > joined) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count - joined);
+			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
 			gl.disable(gl.BLEND);
 		}
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
