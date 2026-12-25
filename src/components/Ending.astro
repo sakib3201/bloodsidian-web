@@ -1,0 +1,87 @@
+---
+// The end of the homepage: the liquid becomes the button that opens the demo.
+import Scene from './Scene.astro';
+---
+
+<Scene name="ending" title="Now you." text="The whole app runs on a web page, with example notes to change as you like.">
+	<div class="end">
+		<a class="go" data-go href="/demo/"><span data-label>Try it in your browser</span></a>
+		<p class="more wide-only" data-more>3 MB to load, nothing to install. What you write stays in your browser.</p>
+		<p class="more small-only" data-more>The demo needs the wide screen of a computer for now.</p>
+	</div>
+</Scene>
+<div class="flood" data-flood aria-hidden="true"></div>
+
+<script>
+	import { openFrom, playEnding } from '../film/ending';
+	import { prepare } from '../film/stage';
+	openFrom(document.querySelector<HTMLAnchorElement>('[data-go]')!, document.querySelector<HTMLElement>('[data-flood]')!);
+	prepare('ending', playEnding);
+</script>
+
+<style>
+	.end {
+		display: grid;
+		justify-items: center;
+		align-content: center;
+		gap: clamp(1.75rem, 5svh, 3rem);
+		width: 100%;
+		min-height: 14rem;
+	}
+	.go {
+		display: grid;
+		place-items: center;
+		width: min(27rem, 82vw);
+		height: clamp(4.5rem, 3.6rem + 2.2vw, 6rem);
+		border-radius: 99rem;
+		background: #1b3fae;
+		color: #fff;
+		font-size: clamp(1.2rem, 1rem + 0.9vw, 1.65rem);
+		font-weight: 620;
+		letter-spacing: -0.015em;
+		text-decoration: none;
+	}
+	.go:focus-visible {
+		outline-offset: 8px;
+	}
+	/* The canvas draws the liquid; the words stand over it. */
+	:global([data-plays]) .go {
+		position: relative;
+		z-index: 1;
+		background: none;
+	}
+	.more {
+		position: relative;
+		z-index: 1;
+		margin: 0;
+		color: var(--muted);
+		font-size: 1rem;
+		line-height: 1.5;
+		text-align: center;
+		text-wrap: balance;
+	}
+	.small-only {
+		display: none;
+	}
+	@media (max-width: 719px), (max-height: 419px) {
+		.wide-only {
+			display: none;
+		}
+		.small-only {
+			display: block;
+		}
+	}
+	.flood {
+		position: fixed;
+		z-index: 10;
+		inset: 0;
+		visibility: hidden;
+		background: radial-gradient(circle at var(--at, 50% 50%), #16307f, var(--ground) 65%);
+		clip-path: circle(0 at var(--at, 50% 50%));
+	}
+	.flood[data-rises] {
+		visibility: visible;
+		clip-path: circle(150vmax at var(--at));
+		transition: clip-path 520ms cubic-bezier(0.5, 0, 0.6, 1);
+	}
+</style>

@@ -1,0 +1,310 @@
+---
+// The demo: the app itself, as large as the window, under a thin bar for what a page has to add.
+import { Image } from 'astro:assets';
+import shot from '../../assets/note-high.webp';
+import Page from '../../layouts/Page.astro';
+---
+
+<Page title="Bloodsidian in your browser" description="Try Bloodsidian without installing anything. Read, write and search a few example notes.">
+	<div class="demo" data-demo>
+		<header>
+			<a class="name" href="/">Bloodsidian</a>
+			<div class="acts" role="toolbar" aria-label="Demo">
+				<button type="button" data-press="note" disabled>New note</button>
+				<button type="button" data-press="find" disabled>Search</button>
+				<button type="button" data-press="graph" disabled>Graph</button>
+				<button type="button" class="again" data-again disabled>Start again</button>
+			</div>
+		</header>
+		<main>
+			<h1 class="hidden">Bloodsidian in your browser</h1>
+			<canvas data-app role="application" aria-label="Bloodsidian with example notes"></canvas>
+			<textarea data-keys autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Write in Bloodsidian"></textarea>
+			<p class="note" data-note role="status" hidden></p>
+			<div class="wait" data-wait>
+				<p data-says>Opening Bloodsidian</p>
+				<div class="line"><i data-line></i></div>
+				<p class="small">The whole app is 3 MB.</p>
+				<noscript><p>The demo needs JavaScript.</p></noscript>
+			</div>
+			<div class="other" data-other hidden>
+				<Image src={shot} alt="Bloodsidian with a note about a job queue, drawn as a diagram" widths={[420, 840]} sizes="min(80vw, 420px)" />
+				<h2 data-title>The demo needs a larger screen.</h2>
+				<p data-why>Bloodsidian is made for a keyboard and a wide window. Open this page on a computer to try it.</p>
+				<p class="ways"><a href="/">Back to the homepage</a> <a href="/docs/">Documentation</a></p>
+			</div>
+		</main>
+		<dialog data-ask aria-labelledby="ask">
+			<h2 id="ask">Start again?</h2>
+			<p>The example notes come back. Everything you wrote in this demo is removed from this browser.</p>
+			<form method="dialog">
+				<button value="no" autofocus>Keep my changes</button>
+				<button value="yes" class="main">Start again</button>
+			</form>
+		</dialog>
+	</div>
+</Page>
+
+<script>
+	import { openApp, type PRESS } from '../../demo/app';
+
+	const one = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-${name}]`)!;
+	const [note, wait, other, ask] = [one('note'), one('wait'), one('other'), one<HTMLDialogElement>('ask')];
+	const buttons = [...document.querySelectorAll<HTMLButtonElement>('header button')];
+	/** Too small for the app's window. Phones follow later. */
+	const small = matchMedia('(max-width: 719px), (max-height: 419px)');
+
+	const refuse = (title?: string, why?: string) => {
+		if (title) one('title').textContent = title;
+		if (why) one('why').textContent = why;
+		wait.hidden = true;
+		other.hidden = false;
+		for (const b of buttons) b.disabled = true;
+	};
+	const tell = (text: string) => {
+		note.textContent = text;
+		note.hidden = false;
+		setTimeout(() => (note.hidden = true), 9000);
+	};
+	const start = async () => {
+		other.hidden = true;
+		wait.hidden = false;
+		try {
+			const app = await openApp(one<HTMLCanvasElement>('app'), one<HTMLTextAreaElement>('keys'), {
+				loading: (part) => (one('line').style.transform = `scaleX(${part})`),
+				title: (name) => (document.title = name ? `${name} – Bloodsidian demo` : 'Bloodsidian demo'),
+				trouble: (why) =>
+					tell(why === 'full' ? 'This browser does not keep your changes. They are gone when you close the page.' : 'The demo was changed in another tab. The tab that is changed last is the one that is kept.'),
+				stopped: (why) => {
+					console.error(why);
+					refuse('The demo stopped.', 'Your notes are kept as they were a moment ago. Reload the page to go on.');
+				},
+			});
+			wait.hidden = true;
+			for (const b of buttons) b.disabled = false;
+			for (const b of document.querySelectorAll<HTMLButtonElement>('[data-press]')) b.addEventListener('click', () => app.press(b.dataset.press as keyof typeof PRESS));
+			one('again').addEventListener('click', () => {
+				ask.returnValue = '';
+				ask.showModal();
+			});
+			ask.addEventListener('close', () => (ask.returnValue === 'yes' ? app.again() : app.focus()));
+			// For tools/demo.mjs, which measures and tests the demo.
+			Object.assign(window, { demo: app });
+		} catch (why) {
+			console.error(why);
+			refuse('The demo cannot open here.', 'It needs a current version of Chrome, Edge, Firefox or Safari.');
+		}
+	};
+	if (small.matches) {
+		refuse();
+		const grown = (e: MediaQueryListEvent) => {
+			if (e.matches) return;
+			small.removeEventListener('change', grown);
+			start();
+		};
+		small.addEventListener('change', grown);
+	} else start();
+</script>
+
+<style>
+	.demo {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		height: 100dvh;
+		overflow: hidden;
+		font-size: 1rem;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		min-height: 2.75rem;
+		padding: 0 0.75rem 0 1rem;
+		border-bottom: 1px solid var(--rule);
+	}
+	.name {
+		color: var(--text);
+		font: 560 1.45rem/1 var(--font-display);
+		text-decoration: none;
+	}
+	.name:hover {
+		color: var(--link);
+	}
+	.acts {
+		display: flex;
+		gap: 0.25rem;
+	}
+	button {
+		padding: 0.4rem 0.7rem;
+		border: 1px solid transparent;
+		border-radius: 6px;
+		background: none;
+		color: var(--text);
+		font: 500 0.875rem/1.2 var(--font);
+		cursor: pointer;
+	}
+	button:hover:not(:disabled) {
+		background: var(--panel);
+	}
+	button:disabled {
+		color: var(--muted);
+		cursor: default;
+	}
+	.again {
+		margin-left: 0.5rem;
+		border-color: var(--strong-rule);
+	}
+	main {
+		position: relative;
+		min-height: 0;
+	}
+	canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		outline: none;
+		touch-action: none;
+	}
+	textarea {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		border: 0;
+		opacity: 0;
+		resize: none;
+	}
+	.hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.wait,
+	.other {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 1rem;
+		padding: 1.5rem;
+		background: var(--ground);
+		text-align: center;
+	}
+	.wait[hidden],
+	.other[hidden] {
+		display: none;
+	}
+	.wait p,
+	.other p,
+	.other h2 {
+		margin: 0;
+	}
+	.line {
+		width: min(16rem, 60vw);
+		height: 3px;
+		border-radius: 2px;
+		background: var(--rule);
+		overflow: hidden;
+	}
+	.line i {
+		display: block;
+		height: 100%;
+		background: var(--blue);
+		transform: scaleX(0);
+		transform-origin: left;
+	}
+	.small {
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+	.other {
+		overflow: auto;
+	}
+	.other h2 {
+		font-size: 1.4rem;
+		line-height: 1.25;
+	}
+	.other p {
+		max-width: 26rem;
+		color: var(--muted);
+		line-height: 1.5;
+	}
+	.other .ways {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.25rem 1.25rem;
+	}
+	.other img {
+		width: auto;
+		max-width: min(80vw, 26rem);
+		height: auto;
+		max-height: 46svh;
+		border: 1px solid var(--rule);
+		border-radius: 10px;
+	}
+	.note {
+		position: absolute;
+		z-index: 1;
+		bottom: 1rem;
+		left: 50%;
+		max-width: min(34rem, 90vw);
+		margin: 0;
+		padding: 0.7rem 1rem;
+		border: 1px solid var(--strong-rule);
+		border-radius: 8px;
+		background: var(--panel);
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		transform: translateX(-50%);
+	}
+	dialog {
+		max-width: 25rem;
+		padding: 1.5rem;
+		border: 1px solid var(--strong-rule);
+		border-radius: 12px;
+		background: var(--panel);
+		color: var(--text);
+	}
+	dialog::backdrop {
+		background: rgb(0 0 0 / 0.6);
+	}
+	dialog h2 {
+		margin: 0;
+		font-size: 1.25rem;
+	}
+	dialog p {
+		margin: 0.6rem 0 1.4rem;
+		color: var(--muted);
+		line-height: 1.5;
+	}
+	form {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.5rem;
+	}
+	form button {
+		padding: 0.55rem 0.9rem;
+		border-color: var(--strong-rule);
+	}
+	form .main {
+		border-color: var(--blue);
+		background: var(--blue);
+		color: var(--on-blue);
+	}
+	form .main:hover:not(:disabled) {
+		background: var(--link);
+	}
+	@media (max-width: 719px), (max-height: 419px) {
+		.acts {
+			display: none;
+		}
+	}
+</style>

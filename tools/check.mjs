@@ -1,28 +1,12 @@
 // Opens every built page off screen at three widths. Fails on errors, broken links and pages that scroll sideways.
 // Pictures go to .shots/. Run it with `npm run check`, which builds first.
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { fileFor, root, serve } from './serve.mjs';
 
-const root = path.resolve(import.meta.dirname, '../dist');
 const shots = path.resolve(import.meta.dirname, '../.shots');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
-
-const fileFor = (url) => {
-	const file = path.join(root, decodeURIComponent(new URL(url, 'http://x').pathname));
-	if (file !== root && !file.startsWith(root + path.sep)) return null;
-	const at = fs.existsSync(file) && fs.statSync(file).isDirectory() ? path.join(file, 'index.html') : file;
-	return fs.existsSync(at) ? at : null;
-};
-const server = http.createServer((q, r) => {
-	const file = fileFor(q.url);
-	if (!file) return r.writeHead(404).end();
-	r.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' }).end(fs.readFileSync(file));
-});
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const base = `http://localhost:${server.address().port}`;
-
+const { base, server } = await serve();
 const pages = fs.readdirSync(root, { recursive: true }).filter((f) => f.endsWith('index.html')).map((f) => '/' + f.slice(0, -'index.html'.length));
 fs.mkdirSync(shots, { recursive: true });
 const problems = [];
