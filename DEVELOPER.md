@@ -161,7 +161,7 @@ The site is deployed on **Cloudflare Pages** at **[bloodsidian.pages.dev](https:
 | Output directory | `dist` |
 | Node version | `22.23.4` (`NODE_VERSION`) |
 
-Pushes to `main` deploy to production; other branches get preview deployments.
+Pushes to `main` deploy to production; other branches get preview deployments. Work comes together in `develop` and reaches `main` as a release. `npm install` turns on the git hooks in `.githooks/`, which guard both branches; [AGENTS.md](AGENTS.md) has the rules.
 
 All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so it must be served at the root of its domain — `https://bloodsidian.pages.dev` or a custom domain. `site` in `astro.config.mjs` is set to `https://bloodsidian.pages.dev` so the sitemap and link previews use the right URL. `dist/`, `.astro/` and `.wrangler/` are ignored by git.
 

@@ -4,5 +4,52 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git branch --list *)",
+      "Bash(npm run check)",
+      "Bash(npm run build)",
+      "Bash(npx astro check)",
+      "Bash(node tools/check.mjs)",
+      "Bash(node tools/demo.mjs *)",
+      "Bash(node tools/scene-shots.mjs *)",
+      "Bash(node tools/film-shots.mjs *)"
+    ],
+    "deny": [
+      "Edit(/src/demo/blood/**)",
+      "Edit(/public/demo/**)",
+      "Edit(/public/film.wasm)",
+      "Edit(/src/assets/*.webp)",
+      "Read(/.env*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/start.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

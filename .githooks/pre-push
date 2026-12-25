@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Stops a push to main that nobody asked for, and any push that would throw away what is on the server. Then a quick check.
+set -euo pipefail
+stop() { echo "pre-push: $1" >&2; exit 1; }
+checks=
+while read -r _ new ref old; do
+    case $ref in refs/heads/main | refs/heads/develop) ;; *) continue ;; esac
+    name=${ref#refs/heads/}
+    [ -n "${new//0/}" ] || stop "$name is never deleted"
+    if [ -n "${old//0/}" ] && ! git merge-base --is-ancestor "$old" "$new" 2>/dev/null; then
+        stop "this would throw away what is on the server's $name. Fetch and merge first"
+    fi
+    if [ "$name" = main ] && [ -z "${ALLOW_MAIN:-}" ]; then stop "main is only pushed for a release that Sakib asked for: ALLOW_MAIN=1 git push ..."; fi
+    checks=1
+done
+[ -z "$checks" ] || npx astro check >&2 || stop "the quick check fails: npx astro check"
