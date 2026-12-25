@@ -151,23 +151,20 @@ Debug links: `/?at=2.4` (opening film at 2.4 s), `/?scene=0.4` (scroll scenes at
 
 ## Deployment
 
-The site is deployed on **Cloudflare** as a static Workers project named `bloodsidian-web`. `wrangler.jsonc` declares only `assets.directory: "./dist"` (and serves `404.html` for missing pages); there is no Worker script and no Astro adapter.
+The site is deployed on **Cloudflare Pages** at **[bloodsidian.pages.dev](https://bloodsidian.pages.dev)** (project `bloodsidian`).
 
 | Setting | Value |
 |:--|:--|
 | Production branch | `main` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
-| Deploy command | `npx wrangler deploy` |
 | Node version | `22.23.4` (`NODE_VERSION`) |
-
-**Keep `wrangler.jsonc`.** Without a Wrangler config, `wrangler deploy` runs its Astro auto-configuration: it adds `@astrojs/cloudflare`, rewrites `astro.config.mjs` and `tsconfig.json` to include Cloudflare Worker runtime types, and rebuilds. Those Worker types merge with the browser DOM types and break `astro check` on this site's browser code (`document.head.append`, `WebAssembly.instantiate`, and `src/film/vein.ts`'s SVG calls). With `wrangler.jsonc` present, Wrangler uploads `dist/` as static assets and skips that setup.
-
-For a classic **Cloudflare Pages** project instead, use build command `npm run build` and output directory `dist`, and leave the deploy command empty — Pages serves `dist/` directly.
 
 Pushes to `main` deploy to production; other branches get preview deployments.
 
-All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so it must be served at the root of its domain — `bloodsidian-web.<your-subdomain>.workers.dev`, `bloodsidian-web.pages.dev`, or a custom domain. `site` in `astro.config.mjs` is intentionally missing; set it to the final address before publishing so the sitemap and link previews use the right URL. `dist/`, `.astro/` and `.wrangler/` are ignored by git.
+All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so it must be served at the root of its domain — `https://bloodsidian.pages.dev` or a custom domain. `site` in `astro.config.mjs` is set to `https://bloodsidian.pages.dev` so the sitemap and link previews use the right URL. `dist/`, `.astro/` and `.wrangler/` are ignored by git.
+
+`wrangler.jsonc` declares `assets.directory: "./dist"` (and serves `404.html` for missing pages) for optional static-assets Worker deploys with `npx wrangler deploy`; Cloudflare Pages does not run it. **Keep `wrangler.jsonc`:** without a Wrangler config, `wrangler deploy` runs Astro auto-configuration, adding `@astrojs/cloudflare` and Worker runtime types that break `astro check` on this site's browser code (`document.head.append`, `WebAssembly.instantiate`, and `src/film/vein.ts`'s SVG calls).
 
 ## Script reference
 

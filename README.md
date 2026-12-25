@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://astro.build"><img src="https://img.shields.io/badge/Astro-7-ff5d01?style=flat-square&logo=astro&logoColor=white" alt="Astro 7" /></a>
   <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-WebAssembly-c8102e?style=flat-square" alt="Blood WebAssembly" /></a>
-  <a href="https://workers.cloudflare.com"><img src="https://img.shields.io/badge/Hosted%20on-Cloudflare-f38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Hosted on Cloudflare" /></a>
+  <a href="https://bloodsidian.pages.dev"><img src="https://img.shields.io/badge/bloodsidian.pages.dev-f38020?style=flat-square&logo=cloudflare&logoColor=white" alt="bloodsidian.pages.dev" /></a>
   <img src="https://img.shields.io/badge/Node-22.23.4%2B-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node 22.23.4 or newer" />
 </p>
 
@@ -56,19 +56,18 @@ npm run dev                               # http://localhost:4321
 
 ## Hosting
 
-The site is hosted on **Cloudflare** as a static Workers project (`bloodsidian-web`). `wrangler.jsonc` tells Wrangler to upload `dist/` as static assets; no adapter or server code is needed.
+The site is hosted on **Cloudflare Pages** at **[bloodsidian.pages.dev](https://bloodsidian.pages.dev)** (project `bloodsidian`).
 
 | Setting | Value |
 |:--|:--|
 | Production branch | `main` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
-| Deploy command | `npx wrangler deploy` |
 | Node version | `22.23.4` (`NODE_VERSION`) |
 
-Keep `wrangler.jsonc` in the repository: without a Wrangler config, `wrangler deploy` tries to auto-configure the Astro Cloudflare adapter, which this static site does not use. Pushes to `main` deploy to production; other branches get preview deployments. All links are root-relative, so the site must be served at the root of its domain (`bloodsidian-web.<your-subdomain>.workers.dev`, `bloodsidian-web.pages.dev`, or a custom domain). Set `site` in `astro.config.mjs` to the final address for the sitemap and link previews.
+Pushes to `main` deploy to production; other branches get preview deployments. All links are root-relative, so the site is served at the root of its domain (`https://bloodsidian.pages.dev` or a custom domain). `site` in `astro.config.mjs` is set to `https://bloodsidian.pages.dev` for the sitemap and link previews.
 
-For a classic **Cloudflare Pages** project instead, use build command `npm run build` and output directory `dist`, and leave the deploy command empty — Pages serves `dist/` itself and does not run Wrangler.
+`wrangler.jsonc` is kept for optional static-assets Worker deploys with `npx wrangler deploy`; Cloudflare Pages itself only runs the build command and serves `dist/`. Keep it in the repository so a Wrangler deploy never auto-configures the Astro Cloudflare adapter, which this static site does not use.
 
 ## Developers
 

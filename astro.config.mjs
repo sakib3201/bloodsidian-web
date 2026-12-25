@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
-// `site` is missing on purpose: the address is not chosen yet. Add it before publishing, for the sitemap and link previews.
 export default defineConfig({
+	site: 'https://bloodsidian.pages.dev',
 	integrations: [
 		starlight({
 			title: 'Bloodsidian',
