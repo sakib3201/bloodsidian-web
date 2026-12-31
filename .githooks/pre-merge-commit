@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# main takes only develop. An urgent fix that Sakib wants there at once needs ALLOW_MAIN=1.
+set -euo pipefail
+[ "$(git symbolic-ref --quiet --short HEAD || true)" = main ] || exit 0
+[ -z "${ALLOW_MAIN:-}" ] || exit 0
+# Git names what is merged in the reflog's action: "merge develop".
+case " ${GIT_REFLOG_ACTION:-} " in *" develop "* | *" origin/develop "*) exit 0 ;; esac
+echo "pre-merge-commit: only develop is merged into main. Take it back with: git merge --abort" >&2
+exit 1

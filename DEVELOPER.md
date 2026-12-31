@@ -69,7 +69,7 @@ npm run dev                               # http://localhost:4321
 | `npm run dev` | Start Astro's development server. Pages are at `/`, `/demo/` and `/docs/`. |
 | `npm run build` | Run `astro check` for types, then `astro build` into `dist/`. |
 | `npm run preview` | Serve the built site locally. |
-| `npm run check` | Type-check, build, check every page off screen at three widths, then use the demo as a visitor would in Chromium and Firefox. Screenshots go to `.shots/`. |
+| `npm run check` | Type-check, build, check every page off screen at four widths, then use the demo as a visitor would in Chromium and Firefox. Screenshots go to `.shots/`. |
 
 ## Common workflows
 
@@ -138,7 +138,7 @@ Add a Markdown file under `src/content/docs/docs/` with `title` and `description
 
 1. `astro check` — TypeScript and Astro types.
 2. `astro build` — writes the site to `dist/`.
-3. `node tools/check.mjs` — serves `dist/` and opens every page in Chromium at 390, 820 and 1440 pixels wide. It fails on page errors, console errors, broken internal links and pages that scroll sideways. Screenshots go to `.shots/<page>_<width>.png`.
+3. `node tools/check.mjs` — serves `dist/` and opens every page in Chromium at 320, 390, 820 and 1440 pixels wide. It fails on page errors, console errors, broken internal links and pages that scroll sideways or cut off their header. Screenshots go to `.shots/<page>_<width>.png`.
 4. `node tools/demo.mjs` — uses the demo as a visitor in Chromium and Firefox at 1280 × 800: starts the app, follows links, reads notes, ticks boxes, opens the graph, types, resets, checks the homepage pictures open the right notes, checks the demo opens in under five seconds on a throttled 20 Mbit/s connection, and uses the demo as a phone does: sidebar, scrolling, a slider, searching, and nothing written. Screenshots go to `.shots/demo-*`.
 
 Run parts on their own after a build:
@@ -161,7 +161,7 @@ The site is deployed on **Cloudflare Pages** at **[bloodsidian.pages.dev](https:
 | Output directory | `dist` |
 | Node version | `22.23.4` (`NODE_VERSION`) |
 
-Pushes to `main` deploy to production; other branches get preview deployments.
+Pushes to `main` deploy to production; other branches get preview deployments. Work comes together in `develop` and reaches `main` as a release. `npm install` turns on the git hooks in `.githooks/`, which guard both branches; [AGENTS.md](AGENTS.md) has the rules.
 
 All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so it must be served at the root of its domain — `https://bloodsidian.pages.dev` or a custom domain. `site` in `astro.config.mjs` is set to `https://bloodsidian.pages.dev` so the sitemap and link previews use the right URL. `dist/`, `.astro/` and `.wrangler/` are ignored by git.
 
@@ -171,10 +171,11 @@ All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so i
 
 | Script | Needs | What it does |
 |:--|:--|:--|
-| `film/build.sh` | Blood toolchain | Lints, tests and builds `film/film/` into `public/film.wasm`. |
+| `film/build.sh` | Blood toolchain | Lints, tests and builds `film/film/` into `public/film.wasm`, then runs `film/floor.mjs`. |
+| `film/floor.mjs` | `public/film.wasm` | Works out the cracked floor of the opening once and keeps it as `src/film/floor.webp`, exact to the byte. |
 | `demo/build.sh` | Sibling `bloodsidian` checkout with `web/build.sh` | Rebuilds `public/demo/app.wasm`, `src/demo/blood/` and `public/demo/fonts/`. |
 | `tools/app-shots.sh` | Built `../bloodsidian/bin/bloodsidian`, `magick` | Photographs the real app with `notes/` into `src/assets/*.webp`. |
-| `tools/check.mjs` | Built `dist/`, Playwright Chromium | Checks every page at three widths and saves pictures. |
+| `tools/check.mjs` | Built `dist/`, Playwright Chromium | Checks every page at four widths and saves pictures. |
 | `tools/demo.mjs [browsers]` | Built `dist/`, Playwright browsers | Tests the demo and homepage links as a visitor would. Defaults to `chromium,firefox`. |
 | `tools/film-shots.mjs [moments]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the opening film. |
 | `tools/scene-shots.mjs [moments] [scenes]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the scroll scenes. |

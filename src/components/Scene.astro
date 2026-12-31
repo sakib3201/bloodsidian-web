@@ -11,6 +11,8 @@ interface Props {
 	still?: boolean;
 }
 const { name, title, text, says, still } = Astro.props;
+// Only a described picture is announced as one.
+const Art = says ? 'figure' : 'div';
 ---
 
 <section class="scene" id={name} data-scene={name} data-still={still}>
@@ -19,9 +21,9 @@ const { name, title, text, says, still } = Astro.props;
 			<h2>{title}</h2>
 			<p>{text}</p>
 		</div>
-		<figure data-art aria-label={says}>
+		<Art class="art" data-art aria-label={says}>
 			<slot />
-		</figure>
+		</Art>
 		{
 			!still && (
 				<>
@@ -60,7 +62,7 @@ const { name, title, text, says, still } = Astro.props;
 		line-height: 1.5;
 		text-wrap: balance;
 	}
-	figure {
+	.art {
 		display: grid;
 		justify-items: center;
 		gap: 2.5rem;
@@ -68,28 +70,28 @@ const { name, title, text, says, still } = Astro.props;
 		margin: 0;
 	}
 
-	figure :global(.note) {
+	.art :global(.note) {
 		position: relative;
 		overflow: hidden;
 		border-radius: 10px;
 	}
-	figure :global(.note::after) {
+	.art :global(.note::after) {
 		content: '';
 		position: absolute;
 		inset: 0;
 		border: 1px solid #34457c;
 		border-radius: inherit;
 	}
-	figure :global(.note img) {
+	.art :global(.note img) {
 		display: block;
 		width: 100%;
 		height: auto;
 	}
-	figure :global(.wide) {
+	.art :global(.wide) {
 		display: none;
 	}
 	/* The fine print of measured numbers. */
-	figure :global(details) {
+	.art :global(details) {
 		position: relative;
 		z-index: 1;
 		max-width: 44rem;
@@ -100,7 +102,7 @@ const { name, title, text, says, still } = Astro.props;
 		text-align: center;
 		text-wrap: pretty;
 	}
-	figure :global(summary) {
+	.art :global(summary) {
 		width: fit-content;
 		margin: 0 auto;
 		padding: 0.7rem 0.75rem;
@@ -110,14 +112,14 @@ const { name, title, text, says, still } = Astro.props;
 		list-style: none;
 		cursor: pointer;
 	}
-	figure :global(summary::-webkit-details-marker) {
+	.art :global(summary::-webkit-details-marker) {
 		display: none;
 	}
-	figure :global(summary:hover) {
+	.art :global(summary:hover) {
 		color: var(--text);
 		text-decoration-color: var(--blue);
 	}
-	figure :global(details p) {
+	.art :global(details p) {
 		margin: 0.5rem 0 0;
 	}
 	canvas {
@@ -133,10 +135,10 @@ const { name, title, text, says, still } = Astro.props;
 		}
 	}
 	@media (min-width: 48rem) {
-		figure :global(.wide) {
+		.art :global(.wide) {
 			display: block;
 		}
-		figure :global(.narrow) {
+		.art :global(.narrow) {
 			display: none;
 		}
 	}
@@ -149,18 +151,22 @@ const { name, title, text, says, still } = Astro.props;
 		padding-inline: max(clamp(1.25rem, 5vw, 4.5rem), (100vw - 80rem) / 2);
 		overflow: hidden;
 	}
-	[data-plays] figure {
+	[data-plays] .art {
 		position: relative;
 		align-self: stretch;
 		min-height: 16rem;
 	}
 
-	[data-plays] figure :global(.note) {
+	[data-plays] .art :global(.note) {
 		position: absolute;
 		top: 0;
 		left: 0;
 		opacity: 0;
 		will-change: opacity, clip-path;
+	}
+	[data-plays] .art :global(a.note:focus-visible) {
+		opacity: 1 !important;
+		clip-path: none !important;
 	}
 	[data-plays] canvas {
 		display: block;

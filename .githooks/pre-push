@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Stops a push that would throw away what is on the server. Then a quick check, which only warns when main is pushed:
+# Sakib decides about main. Agents are asked about it by .claude/hooks/guard.sh and AGENTS.md.
+set -euo pipefail
+stop() { echo "pre-push: $1" >&2; exit 1; }
+checks=
+main=
+while read -r _ new ref old; do
+    case $ref in refs/heads/main | refs/heads/develop) ;; *) continue ;; esac
+    name=${ref#refs/heads/}
+    [ -n "${new//0/}" ] || stop "$name is never deleted"
+    if [ -n "${old//0/}" ] && ! git merge-base --is-ancestor "$old" "$new" 2>/dev/null; then
+        stop "this would throw away what is on the server's $name. Fetch and merge first"
+    fi
+    checks=1
+    if [ "$name" = main ]; then main=1; fi
+done
+if [ -n "$checks" ] && ! npx astro check >&2; then
+    [ -n "$main" ] || stop "the quick check fails: npx astro check"
+    echo "pre-push: warning, the quick check fails: npx astro check. main is pushed all the same." >&2
+fi

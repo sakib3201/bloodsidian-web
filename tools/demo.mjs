@@ -13,7 +13,7 @@ let failed = false;
 /** Places in the example notes, in a window of 1280 x 800: a link, a box to tick, and a note that is only words. */
 const [LINK, TICK, SAMPLE, PLAIN] = [[551, 373], [388, 216], 'Sample project/', '2026-12-14'];
 /** On a phone, below the bar: the third note of the tour in the sidebar, and a slider in it. */
-const [SLIDERS, SLIDER] = [204, [200, 474]];
+const [SLIDERS, SLIDER] = [138, [200, 474]];
 
 /** Reads the demo with a finger. Only Chromium can pretend to have one. */
 async function onPhone(browser, check, problems) {
@@ -207,6 +207,80 @@ async function use(name) {
 	await rest();
 	await page.keyboard.press('Enter');
 	await until('a note cannot be deleted', async () => !(await kept()).notes?.some((n) => n.path === 'Sample project/Architecture/Borrowed jobs.md'));
+
+	// What the app learned later: tasks of all notes, a board, a calendar, queries, canvases, other scripts.
+	const words = () => page.evaluate(() => document.querySelector('[data-text]').textContent);
+	const said = (what, ...wanted) => until(what, async () => ((all) => wanted.every((w) => all.includes(w)))(await words()));
+	const places = (what, ...wanted) =>
+		until(what, async () => ((all) => wanted.every((w) => all.includes(w)))(await page.evaluate(() => document.querySelector('[data-buttons]').textContent)));
+	await jump('8 Queries');
+	await said('a query has no answer', 'results: 3', 'Lost weekend jobs', '2026-12-12');
+	await shot('queries');
+	await jump('7 Tasks');
+	await said('the days of the tasks are not filled in', new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+	await page.keyboard.press('Control+j');
+	await rest(900);
+	await shot('tasks');
+	await places('the list of all tasks is empty', 'Tidy the logs');
+	await page.keyboard.press('Escape');
+	await jump('Team board');
+	await page.keyboard.press('Control+Shift+E');
+	await rest(700);
+	await shot('board');
+	await page.keyboard.press('Control+Shift+E');
+	await rest();
+	await page.keyboard.press('Control+p');
+	await page.keyboard.type('calendar');
+	await rest(300);
+	await page.keyboard.press('Enter');
+	await rest(500);
+	await shot('calendar');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Control+o');
+	await page.keyboard.type('Big picture');
+	await rest();
+	await page.keyboard.press('Enter');
+	await places('a canvas does not open', 'Show all');
+	await shot('canvas');
+	await jump('Every language');
+	await rest(500);
+	await shot('languages');
+	await page.keyboard.press('Control+p');
+	await page.keyboard.type('Bengali');
+	await rest(300);
+	await page.keyboard.press('Enter');
+	await rest(700);
+	await shot('bengali');
+	await until('the app does not speak Bengali', async () => /[\u0980-\u09ff]/.test(await page.evaluate(() => document.querySelector('[data-buttons]').textContent.replace(/আজ.*?।/g, ''))));
+	await page.keyboard.press('Control+p');
+	await page.keyboard.type('English');
+	await rest(300);
+	await page.keyboard.press('Enter');
+	await rest(300);
+
+	// The keyboard alone: through the page, into the app, and out again.
+	await open();
+	const holds = () => page.evaluate(() => document.activeElement?.dataset.press ?? document.activeElement?.tagName);
+	check((await holds()) === 'BODY', `the demo takes the keyboard by itself: ${await holds()}`);
+	for (let i = 0; i < 12 && (await holds()) !== 'TEXTAREA'; i++) await page.keyboard.press('Tab');
+	check((await holds()) === 'TEXTAREA', 'Tab does not come into the app');
+	check((await page.locator('[data-note]').innerText()).includes('Escape'), 'nobody says how the keyboard gets out of the app');
+	await page.keyboard.press('Tab');
+	check((await holds()) === 'TEXTAREA', 'Tab does not work inside the app');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Shift+Tab');
+	check((await holds()) !== 'TEXTAREA', 'the keyboard is caught in the app');
+	await page.mouse.click(700, 700);
+	await jump('2026-12-14');
+	await said('the open note is not there as text', 'Lost three jobs again');
+	for (const width of [320, 360]) {
+		await page.setViewportSize({ width, height: 700 });
+		await rest(300);
+		const out = await page.evaluate(() => [...document.querySelectorAll('header button, header a, canvas')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().right > innerWidth + 0.5).length);
+		check(!out, `${out} things are cut off at ${width} pixels`);
+		await shot(`narrow-${width}`);
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
 
 	// Leaving at once must not lose the last letters.
 	await jump('2026-12-16');

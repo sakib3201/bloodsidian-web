@@ -6,8 +6,10 @@ import { Painter, loadFonts, type Frame } from './paint';
 
 const FOLDER = '/demo/';
 /** What `news` answers and what `tell` can be asked for, in the app's web/in_browser.blood. */
-const NEWS = { vault: 1, link: 2, copied: 4, place: 8, hand: 16, graph: 32, asks: 64 };
-const TELL = { vault: 0, link: 1, copied: 2, title: 3 };
+const NEWS = { vault: 1, link: 2, copied: 4, place: 8, hand: 16, graph: 32, asks: 64, sizes: 128 };
+const TELL = { vault: 0, link: 1, copied: 2, title: 3, note: 4, pieces: 5 };
+/** How soon the note is written down for screen readers after it changed. */
+const QUIET = 500;
 /** After the last touch the app is asked a few times more, because it saves and tidies up after a pause. */
 const [ASK_EVERY, ASK_FOR] = [250, 6000];
 
@@ -26,10 +28,21 @@ const isBrowsers = (e: KeyboardEvent) => {
 };
 
 type Exports = Record<string, (...all: any[]) => number> & { memory: WebAssembly.Memory; blood_free(at: number, size: number): void };
+/** A block of the open note, and a place in the app that can be pressed. */
+export interface Block { kind: string; text: string; cells: string[]; cols: number }
+export interface Button { name: string; press(): void }
 interface Window {
 	step(now: number, kind?: number, mods?: number, a?: number, b?: number): Frame;
 	ask<T>(fn: (e: Exports, handle: bigint, alloc: (size: number) => number) => T): T;
 }
+
+/** The example tasks are always about the days around today: `{{today+3}}` becomes a date. */
+const dated = (text: string) =>
+	text.replace(/\{\{today([+-]\d+)?\}\}/g, (_, days) => {
+		const d = new Date();
+		d.setDate(d.getDate() + Number(days ?? 0));
+		return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+	});
 
 /** Reads a file and tells how much of it has come. */
 async function load(url: string, heard: (part: number) => void) {
@@ -51,6 +64,11 @@ async function load(url: string, heard: (part: number) => void) {
 export interface Told {
 	loading(part: number): void;
 	title(name: string): void;
+	/** What the picture shows, in words. */
+	shows(note: Block[], buttons: Button[]): void;
+	/** The keyboard came into the app with Tab: say how it gets out. */
+	entered(): void;
+	left(): void;
 	/** The browser keeps nothing, or another tab wrote over it. */
 	trouble(why: 'full' | 'other'): void;
 	/** The app stopped. What was written until then is kept. */
@@ -65,6 +83,7 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 		fetch(`${FOLDER}notes.json`).then((r) => r.json() as Promise<Vault>),
 		loadFonts(`${FOLDER}fonts/`),
 	]);
+	examples.notes = examples.notes.map((n) => ({ ...n, text: dated(n.text) }));
 	painter.size();
 	const ui: Window = await openWindow(bytes, painter.width, painter.height, matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -73,7 +92,7 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 		ui.ask((e, handle, alloc) => {
 			const at = alloc(Math.max(data.length, 1));
 			new Uint8Array(e.memory.buffer, at, data.length).set(data);
-			const count = name === 'set_width' ? data.length / 4 : data.length;
+			const count = name === 'set_width' || name === 'take_sizes' ? data.length / 4 : data.length;
 			const good = e[name](handle, ...first, at, count);
 			e.blood_free(at, Math.max(data.length, 1));
 			return !!good;
@@ -140,6 +159,12 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 		if (news & NEWS.vault) changed = true;
 		if (news & (NEWS.vault | NEWS.place)) waits ??= setTimeout(save, 400);
 		if (news & NEWS.copied) navigator.clipboard?.writeText(tell(TELL.copied)).catch(() => {});
+		if (news & NEWS.sizes) {
+			// Letters of other writing systems: the app guessed, and sets the lines again with what it hears now.
+			const sizes = painter.sizes(JSON.parse(tell(TELL.pieces)));
+			give('take_sizes', new Uint8Array(sizes.buffer));
+			resized = true;
+		}
 		if (news & NEWS.link) {
 			const url = tell(TELL.link);
 			if (/^https?:\/\//i.test(url)) open(url, '_blank', 'noopener');
@@ -150,6 +175,32 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 			// What was searched for is found: the keyboard may go.
 			if (reads) field.blur();
 		}
+	};
+	let resized = false;
+	/** Writes down what the picture shows, at most twice a second. */
+	let telling: ReturnType<typeof setTimeout> | undefined;
+	let [toldNote, toldNames] = ['', ''];
+	let latest: Frame | undefined;
+	const describe = (shown: Frame) => {
+		latest = shown;
+		telling ??= setTimeout(() => {
+			telling = undefined;
+			if (dead || gone) return;
+			const { controls, runs } = latest!;
+			const note = tell(TELL.note);
+			const buttons: Button[] = [];
+			for (const { rect: [x, y, w, h], name } of controls) {
+				const inside = runs.filter((r) => r.x + r.w / 2 >= x && r.x + r.w / 2 <= x + w && r.y + r.h / 2 >= y && r.y + r.h / 2 <= y + h);
+				const words = name || inside.map((r) => r.text).join(' ').trim();
+				if (!words || words.length > 80) continue;
+				const at = [Math.round((x + w / 2) * 16), Math.round((y + h / 2) * 16)] as const;
+				buttons.push({ name: words, press: () => (step(EV.move, 0, ...at), step(EV.down, 0, ...at), step(EV.up, 0, ...at)) });
+			}
+			const names = buttons.map((b) => b.name).join('\n');
+			if (note === toldNote && names === toldNames) return;
+			[toldNote, toldNames] = [note, names];
+			told.shows(JSON.parse(note || '[]'), buttons);
+		}, QUIET);
 	};
 	const times: { step: number[]; paint: number[] } = { step: [], paint: [] };
 	/** One step of the app and one picture. Without a `kind` it only sees that time has passed. */
@@ -164,9 +215,12 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 			painter.paint(shown);
 			if (times.step.length < 5000) times.step.push(mid - from), times.paint.push(performance.now() - mid);
 			errands();
+			if (shown.wakeup.kind !== 'now') describe(shown);
 			if (kind) until = from + ASK_FOR;
-			if (shown.wakeup.kind === 'now') frame = requestAnimationFrame(() => step());
-			else {
+			if (resized || shown.wakeup.kind === 'now') {
+				resized = false;
+				frame = requestAnimationFrame(() => step());
+			} else {
 				const at = shown.wakeup.kind === 'at' ? shown.wakeup.deadline! - performance.now() : Infinity;
 				const wait = Math.min(at, performance.now() < until ? ASK_EVERY : Infinity);
 				if (wait < Infinity) clock = window.setTimeout(() => step(), Math.max(0, wait));
@@ -210,7 +264,27 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 			step(EV.scroll, 0, a, b);
 		});
 	};
-	const focus = () => reads || field.focus({ preventScroll: true });
+	/** Whether the page itself gives the keyboard to the app. */
+	let given = false;
+	const focus = () => {
+		if (reads) return;
+		given = true;
+		field.focus({ preventScroll: true });
+		given = false;
+	};
+	/** After Escape the next Tab belongs to the page again, so that nobody is caught in the app. */
+	let leaves = false;
+	field.addEventListener('focus', () => {
+		leaves = false;
+		if (!given && !reads) told.entered();
+	});
+	field.addEventListener('blur', () => told.left());
+	// While nothing on the page has the keyboard, the app's keys work all the same. Tab goes through the page.
+	document.addEventListener('keydown', (e) => {
+		if (reads || document.activeElement !== document.body || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || isBrowsers(e)) return;
+		focus();
+		press(e);
+	});
 
 	// A finger scrolls or drags when it moves, and clicks when it does not.
 	let finger: { id: number; x: number; y: number; at: number; does: 'waits' | 'scroll' | 'drag'; fast: number } | null = null;
@@ -321,7 +395,9 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 		{ passive: false },
 	);
 
-	field.addEventListener('keydown', (e) => {
+	const press = (e: KeyboardEvent) => {
+		if (e.key === 'Tab' && leaves) return;
+		if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) leaves = e.key === 'Escape';
 		if (e.isComposing || isBrowsers(e)) return;
 		const letter = [...e.key].length === 1;
 		// Letters come from the field, also those that need AltGr. Pasting has its own event.
@@ -332,7 +408,8 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 		e.preventDefault();
 		flushMove();
 		step(EV.key, mods(e) | (e.repeat ? AGAIN : 0), code);
-	});
+	};
+	field.addEventListener('keydown', press);
 	const type = () => {
 		const text = field.value;
 		field.value = '';
@@ -356,7 +433,6 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	addEventListener('pagehide', settle);
 	onOther(() => told.trouble('other'));
 	step();
-	focus();
 	if (wish.get('show') === 'graph') step(EV.key, PRESS.graph[1], PRESS.graph[0].codePointAt(0));
 	// Loading the page again must bring back the visitor's own place.
 	if (location.search) history.replaceState(null, '', location.pathname);
@@ -365,8 +441,11 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 		press(what: keyof typeof PRESS) {
 			const [key, held] = PRESS[what];
 			// On a phone the keyboard is only worth its room for searching.
-			if (what === 'find') field.focus({ preventScroll: true });
-			else focus();
+			if (what === 'find') {
+				given = true;
+				field.focus({ preventScroll: true });
+				given = false;
+			} else focus();
 			// Whatever is open closes first.
 			step(EV.key, 0, CODES.Escape);
 			step(EV.key, held, key.codePointAt(0));

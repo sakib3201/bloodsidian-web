@@ -1,0 +1,22 @@
+filters:
+  and:
+    - file.hasTag("incident")
+properties:
+  hours:
+    displayName: Hours
+  lost:
+    displayName: Lost jobs
+views:
+  - type: table
+    name: All
+    order: [file.name, date, hours, lost, status]
+    sort:
+      - property: date
+        direction: DESC
+    summaries:
+      hours: Sum
+      lost: Sum
+  - type: table
+    name: Still open
+    filters: status == "open"
+    order: [file.name, date, hours, lost]

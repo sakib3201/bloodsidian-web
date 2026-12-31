@@ -30,6 +30,7 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 		<p class="tagline" data-tagline><Letters text="Blue-blooded knowledge base" strong={12} /></p>
 		<p class="about">A fast, native note app for developers on Linux. It opens your Obsidian vault as it is.</p>
 	</div>
+	<button type="button" class="pause" data-pause hidden aria-label="Pause the motion" title="Pause the motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stops" d="M8 5v14M16 5v14"></path><path class="plays" d="M8 5l11 7-11 7z"></path></svg></button>
 </section>
 
 <script is:inline>
@@ -184,11 +185,42 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 		opacity: var(--said);
 		filter: blur(calc((1 - var(--said)) * 0.3em));
 	}
+	/* It says what the app is, so nobody has to wait for it. */
 	.about {
-		opacity: var(--rest);
 		max-width: 34rem;
 		margin: 0.6rem auto 0;
 		color: var(--muted);
+		/* Blood splashes behind it. */
+		text-shadow: 0 0 0.4em var(--ground), 0 0 0.4em var(--ground);
 		font-size: 0.875rem;
+	}
+	.pause {
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0.25rem;
+		padding: 0.75rem;
+		border: 0;
+		border-radius: 6px;
+		background: none;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.pause:hover {
+		color: var(--text);
+	}
+	.pause[hidden],
+	.pause:not([data-rests]) .plays,
+	.pause[data-rests] .stops {
+		display: none;
+	}
+	.pause svg {
+		display: block;
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 </style>

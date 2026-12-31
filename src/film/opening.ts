@@ -1,5 +1,6 @@
 // Plays the opening once, and then lets visitors touch the word and the floor. The page is complete without it: any
 // trouble here just shows the still page.
+import stone from './floor.webp?url';
 import { Letters } from './letters';
 import { FADED, Liquid, TOUCHES } from './liquid';
 import { loadMotion } from './motion';
@@ -16,6 +17,16 @@ const SPLASHED = 3.15;
 const WEIGHT = 640;
 /** From one line of the word to the next, as the style sheet has it. */
 const LINE = 0.8;
+/** So many seconds after the last movement the light in the cracks stands still. */
+const RESTS = 4;
+
+/** The floor as film/floor.mjs worked it out once: that takes far longer than loading it. Its colours are numbers, so nothing may
+ * adapt them. */
+const loadFloor = async () => {
+	const answer = await fetch(stone);
+	if (!answer.ok) throw new Error(`the floor could not be loaded: ${answer.status}`);
+	return createImageBitmap(await answer.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+};
 
 export async function playOpening(root: HTMLElement) {
 	const page = document.documentElement;
@@ -24,11 +35,15 @@ export async function playOpening(root: HTMLElement) {
 	const word = root.querySelector<HTMLElement>('[data-word]')!;
 	const tagline = new Letters(root.querySelector<HTMLElement>('[data-tagline]')!);
 	const picture = root.querySelector<HTMLElement>('[data-app]')!;
+	const pause = root.querySelector<HTMLButtonElement>('[data-pause]')!;
 	const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+	// What has to be fetched is on its way while the graphics programs are made.
+	const [early, floor] = [loadMotion(), loadFloor().catch(() => null)];
+	early.catch(() => {});
 	const liquid = new Liquid(canvas);
 	const { fontFamily } = getComputedStyle(word);
-	const [motion] = await Promise.all([loadMotion(), document.fonts.load(`${WEIGHT} 100px ${fontFamily}`, 'Blodsian')]);
+	const [motion] = await Promise.all([early, document.fonts.load(`${WEIGHT} 100px ${fontFamily}`, 'Blodsian')]);
 
 	let [width, height, scale, top, waterline] = [0, 0, 1, 0, 0];
 	/** The size of a letter, in units. */
@@ -50,6 +65,10 @@ export async function playOpening(root: HTMLElement) {
 	let aside = 0;
 	/** Nothing moves but the light in the cracks, which needs only every second frame. */
 	let idle = false;
+	/** For how many seconds that has been so. */
+	let rested = 0;
+	/** The visitor wants no motion. */
+	let paused = false;
 	let seen = true;
 
 	const arrange = () => {
@@ -146,7 +165,13 @@ export async function playOpening(root: HTMLElement) {
 		asked = 0;
 		const gap = last ? ms - last : 16;
 		if (idle && last && gap < 30) return next();
-		const seconds = Math.min(gap / 1000, 0.05);
+		let seconds = Math.min(gap / 1000, 0.05);
+		if (idle) {
+			rested += seconds;
+			if (rested > RESTS) return mark();
+			// The light slows down before it stands still.
+			seconds *= 1 - rested / RESTS;
+		}
 		last = ms;
 		const before = time;
 		if (!over) time += seconds * pace;
@@ -161,7 +186,7 @@ export async function playOpening(root: HTMLElement) {
 			const usual = slow.toSorted((a, b) => a - b)[12];
 			slow.length = 0;
 			// Even the light alone is too much for this device: let it stand still.
-			if (idle && usual > 48) return;
+			if (idle && usual > 48) return mark();
 			// Most of 24 frames were late: draw fewer pixels, but never so few that it looks blurred.
 			if (!idle && usual > 21 && quality > 0.7) {
 				quality *= 0.88;
@@ -177,6 +202,7 @@ export async function playOpening(root: HTMLElement) {
 		}
 		if (over && !moves.more !== idle) {
 			idle = !idle;
+			rested = 0;
 			slow.length = 0;
 			// There is time for all pixels now.
 			if (idle) sharpen();
@@ -184,7 +210,16 @@ export async function playOpening(root: HTMLElement) {
 		next();
 	};
 	const next = () => {
-		if (seen && !calm.matches) asked ||= requestAnimationFrame(frame);
+		if (seen && !calm.matches && !paused) asked ||= requestAnimationFrame(frame);
+		mark();
+	};
+	/** Says on the button what it does now: stop what moves, or play the film once more. */
+	const mark = () => {
+		const does = asked ? 'Pause the motion' : 'Play the opening again';
+		if (pause.title === does) return;
+		pause.title = does;
+		pause.setAttribute('aria-label', does);
+		pause.toggleAttribute('data-rests', !asked);
 	};
 	const sharpen = () => {
 		if (liquid.density >= Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / (width * height)))) return;
@@ -196,7 +231,8 @@ export async function playOpening(root: HTMLElement) {
 		quality = reduced;
 	};
 	const wake = () => {
-		if (calm.matches || !over) return;
+		if (calm.matches || paused || !over) return;
+		rested = 0;
 		if (idle) {
 			// The pauses of a resting picture are not slowness.
 			slow.length = 0;
@@ -218,12 +254,29 @@ export async function playOpening(root: HTMLElement) {
 		tagline.still();
 		show(0);
 		page.dataset.film = 'over';
+		mark();
+	};
+	const again = () => {
+		[paused, over, idle, beaten, time, last, pace, rested] = [false, false, false, false, 0, 0, 1, 0];
+		page.dataset.film = 'playing';
+		page.dataset.blood = 'red';
+		next();
 	};
 
-	liquid.floor(motion.cracks(512), 512);
+	liquid.floor((await floor) ?? motion.cracks(512), 512);
 	arrange();
-	page.dataset.film = 'playing';
-	page.dataset.blood ??= 'red';
+	// It took so long that the words are shown already (Opening.astro). They are not taken away again.
+	const late = !page.dataset.film;
+	if (!late) {
+		page.dataset.film = 'playing';
+		page.dataset.blood ??= 'red';
+	}
+	pause.hidden = calm.matches;
+	pause.addEventListener('click', () => {
+		if (!asked) return again();
+		paused = true;
+		toEnd();
+	});
 	new ResizeObserver(() => {
 		arrange();
 		tagline.measure();
@@ -245,7 +298,10 @@ export async function playOpening(root: HTMLElement) {
 	});
 	// Nobody has to wait: a click, a key or scrolling hurries the film along.
 	for (const kind of ['pointerdown', 'wheel', 'touchmove', 'keydown']) addEventListener(kind, () => (pace = 3), { passive: true, once: true });
-	calm.addEventListener('change', () => calm.matches && toEnd());
+	calm.addEventListener('change', () => {
+		pause.hidden = calm.matches;
+		if (calm.matches) toEnd();
+	});
 
 	const follow = (e: PointerEvent) => {
 		// Everything was measured before scrolling.
@@ -265,7 +321,7 @@ export async function playOpening(root: HTMLElement) {
 	root.addEventListener('pointercancel', leave);
 	root.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && leave());
 	root.addEventListener('pointerdown', (e) => {
-		if (!over || calm.matches || (e.target as Element).closest('a')) return;
+		if (!over || calm.matches || paused || (e.target as Element).closest('a, button')) return;
 		follow(e);
 		const [left, bottom, w, h] = liquid.stage.box;
 		const pad = em * 0.25;
@@ -282,7 +338,7 @@ export async function playOpening(root: HTMLElement) {
 
 	// For looking at one moment: /?at=2.4
 	const moment = Number(new URLSearchParams(location.search).get('at'));
-	if (calm.matches) toEnd();
+	if (calm.matches || late) toEnd();
 	else if (moment > 0) {
 		time = liquid.clock = moment;
 		show(0);

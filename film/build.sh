@@ -8,3 +8,4 @@ blood lint film
 blood test film
 blood build film --emit cdylib --target wasm32-unknown-unknown --opt z -o ../public/film.wasm
 echo "film.wasm: $(wc -c < ../public/film.wasm) bytes, $(gzip -9 -c ../public/film.wasm | wc -c) compressed"
+node floor.mjs

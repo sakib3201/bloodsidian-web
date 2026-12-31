@@ -90,13 +90,15 @@ import Scene from './Scene.astro';
 		position: relative;
 		transition: scale 420ms var(--ease);
 	}
-	/* The light behind the stone breathes. Only its opacity changes, which costs next to nothing. */
+	/* The light behind the stone breathes twice when it is first seen, and then rests. Only its opacity changes. */
 	.halo {
 		width: 112%;
 		height: 190%;
 		background: radial-gradient(closest-side, rgb(64 110 255 / 0.42), rgb(64 110 255 / 0.12) 55%, transparent);
 		opacity: 0.55;
-		animation: breathe 3.6s ease-in-out infinite alternate;
+	}
+	.go[data-glows] .halo {
+		animation: breathe 1.2s ease-in-out 4 alternate;
 	}
 	@keyframes breathe {
 		to {

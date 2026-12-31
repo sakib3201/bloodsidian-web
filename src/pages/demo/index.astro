@@ -17,10 +17,14 @@ import Page from '../../layouts/Page.astro';
 				<button type="button" class="again" data-again disabled>Reset</button>
 			</div>
 		</header>
-		<main>
+		<main id="top" tabindex="-1">
 			<h1 class="hidden">Bloodsidian in your browser</h1>
-			<canvas data-app role="application" aria-label="Bloodsidian with example notes"></canvas>
-			<textarea data-keys autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Write in Bloodsidian"></textarea>
+			<canvas data-app role="img" aria-label="Bloodsidian with example notes. The open note follows as text."></canvas>
+			<textarea data-keys autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Write in Bloodsidian" aria-describedby="leave"></textarea>
+			<p class="hidden" id="leave">Press Escape, then Tab, to leave the app.</p>
+			<p class="hidden" data-says role="status"></p>
+			<nav class="hidden" data-buttons aria-label="In the app"></nav>
+			<article class="hidden" data-text aria-label="The open note"></article>
 			<p class="note" data-note role="status" hidden></p>
 			<div class="wait" data-wait>
 				<p class="fills" data-line aria-label="Loading Bloodsidian">Bloodsidian</p>
@@ -48,6 +52,7 @@ import Page from '../../layouts/Page.astro';
 
 <script>
 	import { openApp, type PRESS } from '../../demo/app';
+	import { written } from '../../demo/words';
 	import { vein } from '../../film/vein';
 
 	const one = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-${name}]`)!;
@@ -85,7 +90,26 @@ import Page from '../../layouts/Page.astro';
 		try {
 			const app = await openApp(one<HTMLCanvasElement>('app'), one<HTMLTextAreaElement>('keys'), {
 				loading: (part) => one('line').style.setProperty('--part', String(part)),
-				title: (name) => (document.title = name ? `${name} – Bloodsidian demo` : 'Bloodsidian demo'),
+				title: (name) => {
+					document.title = name ? `${name} – Bloodsidian demo` : 'Bloodsidian demo';
+					one('says').textContent = name ? `${name} is open` : '';
+				},
+				shows: (blocks, places) => {
+					one('text').replaceChildren(...written(blocks));
+					one('buttons').replaceChildren(
+						...places.map(({ name, press }) => {
+							const b = document.createElement('button');
+							// The keyboard has the app's own keys. These are for screen readers and programs.
+							Object.assign(b, { type: 'button', tabIndex: -1, textContent: name, onclick: press });
+							return b;
+						}),
+					);
+				},
+				entered: () => {
+					document.querySelector('main')!.dataset.keyed = '';
+					tell('Press Escape, then Tab, to leave the app.');
+				},
+				left: () => delete document.querySelector('main')!.dataset.keyed,
 				trouble: (why) =>
 					tell(why === 'full' ? 'This browser does not let the demo save. Your changes are gone when you close this page.' : 'The demo is also open in another tab. Only the tab you change last is saved.'),
 				stopped: (why) => {
@@ -115,16 +139,18 @@ import Page from '../../layouts/Page.astro';
 <style>
 	.demo {
 		display: grid;
-		grid-template-rows: auto 1fr;
+		grid-template-rows: auto minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
 		height: 100dvh;
 		overflow: hidden;
 		font-size: 1rem;
 	}
 	header {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 0 1rem;
 		min-height: 2.75rem;
 		padding: 0 0.75rem 0 1rem;
 		position: relative;
@@ -150,6 +176,18 @@ import Page from '../../layouts/Page.astro';
 		color: var(--text);
 		font: 500 0.875rem/1.2 var(--font);
 		cursor: pointer;
+	}
+	@media (max-width: 23rem) {
+		.acts {
+			flex-wrap: wrap;
+			gap: 0;
+			margin-left: -0.45rem;
+		}
+		button {
+			padding-inline: 0.45rem;
+			font-size: 0.8rem;
+			white-space: nowrap;
+		}
 	}
 	button:hover:not(:disabled) {
 		background: var(--panel);
@@ -191,6 +229,14 @@ import Page from '../../layouts/Page.astro';
 		height: 100%;
 		outline: none;
 		touch-action: none;
+	}
+	/* The keyboard came into the app with Tab. */
+	main[data-keyed]::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--blue);
+		pointer-events: none;
 	}
 	textarea {
 		position: absolute;
