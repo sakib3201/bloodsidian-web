@@ -184,6 +184,13 @@ export class Stage {
 			},
 			{ threshold: [0, 0.2, 0.3, 0.4, 0.55, 0.7] },
 		).observe(this.canvas);
+		// Whoever comes to the picture with the keyboard must see it at once.
+		root.addEventListener('focusin', () => {
+			if (held !== null || root.dataset.plays === undefined) return;
+			[plays, at] = [true, 1];
+			if (playing === this) playing = null;
+			scene.draw(1);
+		});
 		matchMedia(STILL).addEventListener('change', (e) => {
 			if (e.matches) {
 				delete root.dataset.plays;
@@ -197,7 +204,7 @@ export class Stage {
 const STILL = '(prefers-reduced-motion: reduce), (max-height: 30rem)';
 
 const quiet = async () => {
-	while (playing || (document.documentElement.dataset.film === 'playing' && scrollY < 40)) await new Promise((on) => setTimeout(on, 100));
+	while (playing || (['waiting', 'playing'].includes(document.documentElement.dataset.film ?? '') && scrollY < 40)) await new Promise((on) => setTimeout(on, 100));
 };
 
 /** Scenes get ready one after the other, the nearest one first, and never while something plays. */

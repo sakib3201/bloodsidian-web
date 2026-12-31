@@ -104,10 +104,11 @@ export class Liquid {
 	}
 
 	/** The cracked stone that everything stands on. */
-	floor(cracks: Uint8Array, size: number) {
+	floor(cracks: Uint8Array | ImageBitmap, size: number) {
 		const { gl } = this;
 		gl.activeTexture(gl.TEXTURE0);
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, cracks);
+		if (cracks instanceof ImageBitmap) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cracks);
+		else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, cracks);
 		gl.generateMipmap(gl.TEXTURE_2D);
 		// The floor is seen at a low angle.
 		const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
