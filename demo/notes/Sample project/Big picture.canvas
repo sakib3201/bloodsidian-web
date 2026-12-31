@@ -1,0 +1,94 @@
+{
+	"nodes": [
+		{
+			"id": "g",
+			"type": "group",
+			"x": -420,
+			"y": -240,
+			"width": 820,
+			"height": 560,
+			"label": "A job on its way",
+			"color": "5"
+		},
+		{
+			"id": "a",
+			"type": "text",
+			"x": -390,
+			"y": -190,
+			"width": 330,
+			"height": 170,
+			"text": "# Coming in\nEvery call answers within 100 ms. Slow work waits in the queue.",
+			"color": "5"
+		},
+		{
+			"id": "b",
+			"type": "file",
+			"x": 30,
+			"y": -190,
+			"width": 340,
+			"height": 300,
+			"file": "Sample project/Architecture/Workers.md"
+		},
+		{
+			"id": "c",
+			"type": "text",
+			"x": -390,
+			"y": 90,
+			"width": 330,
+			"height": 190,
+			"text": "**Still open**\n- [x] leases\n- [ ] a third worker\n- [ ] alert on old leases"
+		},
+		{
+			"id": "d",
+			"type": "file",
+			"x": 480,
+			"y": -190,
+			"width": 320,
+			"height": 240,
+			"file": "Sample project/Architecture/Store.md"
+		},
+		{
+			"id": "e",
+			"type": "text",
+			"x": 480,
+			"y": 140,
+			"width": 320,
+			"height": 100,
+			"text": "Then we tell whoever asked.",
+			"color": "4"
+		}
+	],
+	"edges": [
+		{
+			"id": "1",
+			"fromNode": "a",
+			"fromSide": "right",
+			"toNode": "b",
+			"toSide": "left",
+			"label": "lent"
+		},
+		{
+			"id": "2",
+			"fromNode": "a",
+			"fromSide": "bottom",
+			"toNode": "c",
+			"toSide": "top"
+		},
+		{
+			"id": "3",
+			"fromNode": "b",
+			"fromSide": "right",
+			"toNode": "d",
+			"toSide": "left",
+			"label": "saves",
+			"color": "5"
+		},
+		{
+			"id": "4",
+			"fromNode": "d",
+			"fromSide": "bottom",
+			"toNode": "e",
+			"toSide": "top"
+		}
+	]
+}

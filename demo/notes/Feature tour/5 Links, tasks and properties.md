@@ -37,4 +37,15 @@ The text below lives in [[Retry policy]]. Change it there and it changes here.
 > [!question]- And they fold. Why Markdown?
 > Because these are plain files. Obsidian opens the same folder, and so does any text editor.
 
+## Small print
+
+A footnote keeps the text short.[^why] A task can also be begun or dropped:
+
+- [/] Begun
+- [-] Dropped
+
+[^why]: And the arrow at its end leads back.
+
+Rest the pointer on [[Job queue]] to read it without leaving. Press `Ctrl+P`, type *links to* and press Enter to see which notes point here.
+
 Next: [[6 Slides]]

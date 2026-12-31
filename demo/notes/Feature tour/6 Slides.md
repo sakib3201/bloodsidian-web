@@ -63,4 +63,4 @@ y: Lost jobs
 
 Put a line with `%% step %%` between two paragraphs. Obsidian hides it, and Bloodsidian stops there.
 
-That was the tour. See it all in daily use in the [[Project overview]].
+Next: [[7 Tasks, days and boards]]

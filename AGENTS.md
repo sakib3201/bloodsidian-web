@@ -25,7 +25,7 @@ Blood compiled to WebAssembly draws the film and the demo. No React, Tailwind or
 
 ## Commands
 
-`npm run dev`, `npm run build`, `npm run check` (types, build, all pages at three widths, the demo as a visitor and with a finger).
+`npm run dev`, `npm run build`, `npm run check` (types, build, all pages at four widths, the demo as a visitor and with a finger).
 Before you say something is done: skill `verify` (`.claude/skills/verify/SKILL.md`).
 
 ## Read only what the work needs

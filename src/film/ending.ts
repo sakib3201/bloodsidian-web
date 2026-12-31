@@ -14,7 +14,7 @@ export function openFrom(go: HTMLAnchorElement, flood: HTMLElement) {
 		const seen = new IntersectionObserver(([{ isIntersecting }]) => {
 			if (!isIntersecting) return;
 			seen.disconnect();
-			go.dataset.closes = '';
+			go.dataset.closes = go.dataset.glows = '';
 			delete go.dataset.apart;
 			setTimeout(() => delete go.dataset.closes, 1000);
 		}, { threshold: 0.6 });

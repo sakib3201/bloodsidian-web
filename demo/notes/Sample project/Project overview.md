@@ -27,5 +27,6 @@ flowchart LR
 - **How it works:** [[API]], [[Workers]], [[Leases]], [[Retry policy]], [[Store]], [[Webhooks]]
 - **Why it is so:** [[Why at least once]], [[Why Postgres]]
 - **When something happens:** [[Queue is stuck]], [[Restore a backup]], [[Deploy]]
-- **How it is going:** [[Weekly throughput]], [[Lease patch]]
+- **How it is going:** [[Weekly throughput]], [[Lease patch]], [[Team board]], [[Big picture.canvas]]
+- **What went wrong:** [[Clock drift]], [[Full disk]], [[Lost weekend jobs]]
 - **Day by day:** [[2026-12-14]], [[2026-12-15]], [[2026-12-16]]

@@ -57,7 +57,7 @@ npm run dev                               # http://localhost:4321
 | `npm run dev` | Start Astro's development server at `http://localhost:4321` |
 | `npm run build` | Type-check (`astro check`) and build the static site into `dist/` |
 | `npm run preview` | Serve the built site locally |
-| `npm run check` | Type-check, build, check every page off screen at three widths, and use the demo as a visitor would in Chromium and Firefox. Pictures go to `.shots/`. |
+| `npm run check` | Type-check, build, check every page off screen at four widths, and use the demo as a visitor would in Chromium and Firefox. Pictures go to `.shots/`. |
 
 ## Working on it
 

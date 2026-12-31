@@ -25,3 +25,5 @@ paths:
 - **Colours and fonts** come from `src/styles/tokens.css`, which repeats the app's values.
 - Phones: look at 390x844, and at 750x342 for a phone on its side. Below 30rem of height scenes do not play. What can be tapped is at least 44 pixels high.
 - To look at one moment, and to photograph scenes: `DEVELOPER.md`, "Change the homepage or the film".
+- **Motion rests:** nothing moves by itself without end. The light in the cracks stands still after four seconds (`RESTS` in `src/film/opening.ts`), the glow of the last
+  button breathes twice, and the first screen has a button that stops or repeats the film. The sentence that says what the app is can be read from the first moment.

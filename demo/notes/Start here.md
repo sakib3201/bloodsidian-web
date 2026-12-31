@@ -89,6 +89,8 @@ Click any line and type, also in the diagrams above. It is all Markdown undernea
 
 > [!tip]- Click here for the keys worth knowing
 > - `Ctrl+O` opens a note by name
+> - `Ctrl+P` finds every command
+> - `Ctrl+J` lists the open tasks of all notes
 > - `Ctrl+Shift+F` searches every note
 > - `Ctrl+G` shows how the notes connect
 > - `F2` renames this note, and every link follows
@@ -104,8 +106,13 @@ Click any line and type, also in the diagrams above. It is all Markdown undernea
 - [[4 Code changes]]: patches with their reasons
 - [[5 Links, tasks and properties]]: how notes hold together
 - [[6 Slides]]: a note that unfolds piece by piece
+- [[7 Tasks, days and boards]]: dates, a calendar and cards to pull
+- [[8 Queries and bases]]: questions that your notes answer
+- [[9 Canvases and drawings]]: Obsidian's canvases and Excalidraw
+- [[Every language]]: any script, also from right to left
+- [[Writing with ease]]: what makes typing quick
 
 **The sample project** shows it all in daily use: a small team's notes about a job queue. Begin with the [[Project overview]].
 
 > [!note] Only in the Linux app
-> Git, running code and working with agents need your computer, so this page leaves them out.
+> Git, running code, working with agents, spell check and older versions of notes need your computer, so this page leaves them out.

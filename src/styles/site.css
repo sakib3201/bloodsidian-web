@@ -31,6 +31,20 @@ a {
 	outline: 2px solid var(--blue);
 	outline-offset: 3px;
 }
+/* The first stop for the keyboard. It is seen only then. */
+.skip {
+	position: fixed;
+	z-index: 20;
+	top: 0.5rem;
+	left: 0.5rem;
+	padding: 0.6rem 0.9rem;
+	border-radius: 6px;
+	background: var(--panel);
+	translate: 0 -200%;
+}
+.skip:focus {
+	translate: none;
+}
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
