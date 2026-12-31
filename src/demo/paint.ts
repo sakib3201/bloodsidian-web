@@ -1,6 +1,8 @@
 // Draws what the app wants to show on one 2D canvas: shapes, lines and text, in the order of their layers.
 import { drawQuads2d, decodeHalf } from './blood/render.js';
 
+/** How far the app thinks that fonts of other writing systems rise (`Type.drop_for`). */
+const LIFT = 0.36;
 /** The app's fonts, in the order of `rich.Face`. */
 export const FILES = ['Inter-Regular', 'Inter-SemiBold', 'Inter-Italic', 'Inter-SemiBoldItalic', 'JetBrainsMono-Regular', 'JetBrainsMono-Italic', 'STIXTwoMath-Regular'];
 /** As in `lib/rich`: the signs of formulas whose widths the app asks for. */
@@ -21,13 +23,17 @@ export interface Frame {
 	strokes: Uint8Array; strokeCount: number;
 	clips: Uint8Array; clipCount: number;
 	runs: Run[];
+	controls: { name: string; role: number; rect: Float32Array }[];
 	memoryBytes: number;
 	wakeup: { kind: string; deadline?: number };
 }
 interface Layer { shapes: (() => void)[]; lines: (() => void)[]; runs: Run[]; quads: boolean }
 
+/** From this number on, fonts stand for other writing systems: one normal and one bold for each. The page uses the visitor's own. */
+const SCRIPTS = 16 + FILES.length;
+const own = (size: number, bold: boolean) => `${bold ? 600 : 400} ${size}px system-ui, sans-serif`;
 /** Blood's own fonts are the numbers below 16, the app's start there. */
-const family = (face: number) => (face >= 16 ? `app${face - 16}` : face === 4 || face === 6 ? 'app4' : face === 2 || face === 3 ? 'app1' : 'app0');
+const family = (face: number) => (face >= SCRIPTS ? 'app0' : face >= 16 ? `app${face - 16}` : face === 4 || face === 6 ? 'app4' : face === 2 || face === 3 ? 'app1' : 'app0');
 const srgb = (c: number) => (c <= 0 ? 0 : c >= 1 ? 255 : 255 * (c < 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
 
 export async function loadFonts(folder: string) {
@@ -68,6 +74,19 @@ export class Painter {
 			for (let c = 32; c < 0x250; c++) if (c < 127 || c >= 160) out.push(width(c));
 		});
 		for (const [from, to] of SIGNS) for (let c = from; c <= to; c++) out.push(width(c));
+		return new Float32Array(out);
+	}
+
+	/** How wide each piece is at one point of text size, in the font that `text` will write it with. */
+	sizes(pieces: { bold: boolean; text: string }[]) {
+		const { pen } = this;
+		pen.save();
+		pen.fontKerning = 'auto';
+		const out = pieces.map(({ bold, text }) => {
+			pen.font = own(100, bold);
+			return pen.measureText(text).width / 100;
+		});
+		pen.restore();
 		return new Float32Array(out);
 	}
 
@@ -153,10 +172,12 @@ export class Painter {
 		const name = family(r.face);
 		pen.save();
 		this.clip(r.bounds, r.radii);
-		pen.font = `${r.size}px ${name}, system-ui, sans-serif`;
+		const other = r.face >= SCRIPTS;
+		pen.font = other ? own(r.size, !!((r.face - SCRIPTS) & 1)) : `${r.size}px ${name}, system-ui, sans-serif`;
+		if (other) pen.fontKerning = 'auto';
 		pen.fillStyle = r.ink;
 		pen.textAlign = (['left', 'center', 'right'] as const)[r.align] ?? 'left';
-		pen.fillText(r.text, r.x + (r.align * r.w) / 2, Math.round((r.y + r.h / 2 + this.rise(name) * r.size) * scale) / scale);
+		pen.fillText(r.text, r.x + (r.align * r.w) / 2, Math.round((r.y + r.h / 2 + (other ? LIFT : this.rise(name)) * r.size) * scale) / scale);
 		pen.restore();
 	}
 

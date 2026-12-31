@@ -1,4 +1,4 @@
-// Makes small copies of the app's fonts: only the letters that notes in English and its neighbours use, and the signs of formulas.
+// Makes small copies (without the alternative shapes that nothing asks for) of the app's fonts: only the letters that notes in English and its neighbours use, and the signs of formulas.
 import fs from 'node:fs';
 import path from 'node:path';
 import subset from 'subset-font';
@@ -11,7 +11,7 @@ let all = 0;
 for (const file of fs.readdirSync(from)) {
 	if (file.endsWith('LICENSE.txt')) fs.copyFileSync(path.join(from, file), path.join(to, file));
 	if (!/\.(ttf|otf)$/.test(file)) continue;
-	const small = await subset(fs.readFileSync(path.join(from, file)), letters(file.startsWith('STIX') ? SIGNS : TEXT), { targetFormat: 'woff2' });
+	const small = await subset(fs.readFileSync(path.join(from, file)), letters(file.startsWith('STIX') ? SIGNS : TEXT), { targetFormat: 'woff2', noLayoutClosure: true });
 	fs.writeFileSync(path.join(to, file.replace(/\.\w+$/, '.woff2')), small);
 	all += small.length;
 }
