@@ -4,11 +4,11 @@ import { Stage, clamp, ease } from './stage';
 
 /** How long a screen with 60 pictures a second shows one of them, in milliseconds. */
 export const FRAME = 16.7;
-/** What `tools/speed.sh` measured on 2026-12-25: the middle time of many, the best of three rounds. */
+/** What `tools/speed.sh` measured on 2027-01-01 with v0.0.1: the middle time of many, the best of three rounds. */
 export const MEASURED: [string, number][] = [
-	['Scroll a long note', 1.2],
-	['Search every note', 1.7],
-	['Open a note', 2.7],
+	['Scroll a long note', 1.7],
+	['Open a note', 4.0],
+	['Search every note', 5.8],
 	['Type in a long note', 7.8],
 ];
 const [BEGINS, ENDS] = [0.12, 0.92];
