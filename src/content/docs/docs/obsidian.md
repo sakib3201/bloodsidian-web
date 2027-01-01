@@ -25,6 +25,8 @@ Your settings in `.obsidian` are read and never written.
   canvases that show it get the new name. `![[Map.canvas]]` shows one inside a note.
 - **Bases** (`.base`): their views show as tables and lists. Cards and maps show as tables.
 
+<a class="film" href="/films/canvas.gif"><img src="/films/canvas.webp" width="880" height="547" loading="lazy" alt="Zooming into a canvas, moving it, and showing all of it again" /></a>
+
 ## What is not there
 
 - Obsidian's plugins and themes do not run.

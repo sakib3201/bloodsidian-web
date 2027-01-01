@@ -16,6 +16,8 @@ flowchart LR
 ```
 ````
 
+<a class="film" href="/films/diagram.gif"><img src="/films/diagram.webp" width="708" height="622" loading="lazy" alt="Play builds a diagram step by step" /></a>
+
 These kinds of Mermaid are drawn: `flowchart`, `graph`, `sequenceDiagram`, `stateDiagram`, `gantt`, `xychart-beta`, `pie` and `quadrantChart`. Others stay as
 code, with a line that says why. `:::key` makes a box solid blue.
 
@@ -53,6 +55,8 @@ y: Costs, Income
 title: The first months
 ```
 ````
+
+<a class="film" href="/films/chart.gif"><img src="/films/chart.webp" width="708" height="622" loading="lazy" alt="Changing a number in a table, and the chart follows" /></a>
 
 `type` is `bar`, `line`, `area`, `points` or `pie`. Without `x` and `y`, the first column gives the names and the others the numbers.
 

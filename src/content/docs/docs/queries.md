@@ -16,6 +16,8 @@ SORT due
 ```
 ````
 
+<a class="film" href="/films/query.gif"><img src="/films/query.webp" width="708" height="622" loading="lazy" alt="A click on the answer shows the question, and a click beside it the answer" /></a>
+
 `LIST`, `TABLE` and `TASK` work, with `FROM`, `WHERE`, `SORT`, `GROUP BY`, `FLATTEN` and `LIMIT`.
 
 ### A chart from a query

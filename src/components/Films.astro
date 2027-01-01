@@ -1,0 +1,79 @@
+---
+// The text of a documentation page. Links with the class `film` lead to a GIF and hold its last picture. Here they become films: each
+// plays once when it is seen, and rests. Its button stops it or plays it again. Without scripts the link opens the GIF.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+---
+
+<Default><slot /></Default>
+
+<script>
+	/** How long a GIF plays, in milliseconds: every picture says how many hundredths of a second it stays. */
+	const length = (bytes: Uint8Array) => {
+		let all = 0;
+		for (let i = 0; i + 7 < bytes.length; i++) if (bytes[i] === 0x21 && bytes[i + 1] === 0xf9 && bytes[i + 2] === 4 && bytes[i + 7] === 0) all += (bytes[i + 4] | (bytes[i + 5] << 8)) * 10;
+		return all;
+	};
+	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+	const seen = new IntersectionObserver(
+		(all) => {
+			for (const { isIntersecting, target } of all)
+				if (isIntersecting) {
+					seen.unobserve(target);
+					target.dispatchEvent(new Event('seen'));
+				}
+		},
+		{ threshold: 0.7 },
+	);
+	for (const link of document.querySelectorAll<HTMLAnchorElement>('a.film')) {
+		const picture = link.querySelector('img')!;
+		const still = picture.src;
+		const frame = document.createElement('figure');
+		const button = document.createElement('button');
+		frame.className = 'film';
+		button.type = 'button';
+		link.replaceWith(frame);
+		frame.append(picture, button);
+		let film: { bytes: Blob; time: number } | undefined;
+		let address = '';
+		let ends = 0;
+		const say = (words: string) => (button.textContent = words);
+		const rest = () => {
+			clearTimeout(ends);
+			ends = 0;
+			picture.src = still;
+			if (address) URL.revokeObjectURL(address);
+			address = '';
+			say('Play');
+		};
+		const play = async () => {
+			ends = -1;
+			say('Stop');
+			try {
+				if (!film) {
+					const answer = await fetch(link.href);
+					if (!answer.ok) throw Error(String(answer.status));
+					const data = await answer.arrayBuffer();
+					film = { bytes: new Blob([data], { type: 'image/gif' }), time: length(new Uint8Array(data)) };
+				}
+			} catch {
+				return rest();
+			}
+			// Somebody may have stopped it meanwhile.
+			if (!ends) return;
+			// A new address each time, or a browser goes on where it was.
+			picture.src = address = URL.createObjectURL(film.bytes);
+			ends = window.setTimeout(rest, film.time + 400);
+		};
+		button.addEventListener('click', () => {
+			seen.unobserve(frame);
+			if (ends) rest();
+			else play();
+		});
+		say('Play');
+		button.setAttribute('aria-label', 'Play');
+		new MutationObserver(() => button.setAttribute('aria-label', `${button.textContent}: ${picture.alt}`)).observe(button, { childList: true });
+		say('Play');
+		frame.addEventListener('seen', () => !ends && play());
+		if (!calm) seen.observe(frame);
+	}
+</script>
