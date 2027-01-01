@@ -19,6 +19,7 @@ paths:
   a still picture of the real app. Each plays by itself for two seconds when it comes into view, then rests. `src/film/stage.ts`
   has the clock and the last step into the app, `ink.ts` draws liquid and stone, `src/components/Scene.astro` is the frame
   with the still version. `/?scene=0.4` holds one moment; `node tools/scene-shots.mjs 0,0.4,1 code,veins` photographs them (set `PORT`).
+- **Quiet sections** (`Safe`, `Agents`, `BuiltIn`, `Bring` in `src/components/`) have no film and nothing that moves. Their pictures, `public/films/home-*`, come from `tools/docs-shots.sh`.
 - **The last button** is a normal link with an SVG stone (`src/film/shards.ts`, worked out while the site is built), and only CSS
   moves it: no canvas, no WebAssembly. It must be complete and readable from the first moment, also without scripts.
 - **Header:** `src/film/vein.ts` draws the crack and the blood in it, for the homepage and the demo.
