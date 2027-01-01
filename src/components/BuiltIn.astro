@@ -1,0 +1,111 @@
+---
+// A quiet section: what else the app can do, as one grid. Every picture leads to its page in the documentation. They come from
+// tools/docs-shots.sh.
+import Scene from './Scene.astro';
+
+const parts = [
+	['tasks', 'Tasks', 'The open tasks of all notes in one list, by date.', '/docs/tasks/'],
+	['calendar', 'Calendar', 'Daily notes, and the events of .ics files in your vault.', '/docs/tasks/#calendar'],
+	['board', 'Boards', 'A note becomes columns and cards, and stays Markdown.', '/docs/tasks/#boards'],
+	['flashcards', 'Flashcards', 'Questions in your notes come back when it is time.', '/docs/tasks/#flashcards'],
+	['query', 'Queries and Bases', 'Dataview blocks and Obsidian’s Bases show their answers.', '/docs/queries/'],
+	['drawing', 'Canvas and Excalidraw', 'Open them, draw in them, and show them inside a note.', '/docs/canvases/'],
+];
+---
+
+<Scene name="built-in" title="Already built in." text="No plugins to install. Notes, boards and drawings stay in the formats of Obsidian and its plugins." still>
+	<ul>
+		{
+			parts.map(([picture, name, text, href]) => (
+				<li>
+					<div class="note">
+						<img src={`/films/home-${picture}.webp`} width="390" height="316" loading="lazy" alt="" />
+					</div>
+					<h3>
+						<a href={href}>{name}</a>
+					</h3>
+					<p>{text}</p>
+				</li>
+			))
+		}
+	</ul>
+</Scene>
+
+<style>
+	ul {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2.25rem clamp(1.25rem, 2.5vw, 2rem);
+		width: 100%;
+		max-width: 72rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		position: relative;
+	}
+	li .note {
+		transition: background-color 200ms var(--ease);
+	}
+	li .note::after {
+		transition: border-color 200ms var(--ease);
+	}
+	li:hover .note::after {
+		border-color: var(--blue);
+	}
+	h3 {
+		margin: 0.9rem 0 0;
+		font-size: 1.1875rem;
+		font-weight: 620;
+		line-height: 1.3;
+	}
+	h3 a {
+		color: var(--text);
+		text-decoration: none;
+	}
+	/* The whole part can be clicked. */
+	h3 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: 10px;
+	}
+	li:hover h3 a {
+		color: var(--link);
+	}
+	h3 a:focus-visible {
+		outline: none;
+	}
+	h3 a:focus-visible::after {
+		outline: 2px solid var(--blue);
+		outline-offset: 4px;
+	}
+	li p {
+		margin: 0.25rem 0 0;
+		color: var(--muted);
+		font-size: 1rem;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+	@media (min-width: 40.01rem) {
+		ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 60rem) {
+		ul {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 40rem) {
+		li img {
+			aspect-ratio: 400 / 250;
+			object-fit: cover;
+			object-position: top;
+		}
+		li img[src*='drawing'] {
+			object-position: center;
+		}
+	}
+</style>

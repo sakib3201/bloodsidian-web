@@ -1,6 +1,6 @@
 ---
 title: Coming from Obsidian
-description: What of an Obsidian vault works in Bloodsidian, what can only be looked at, and what is not there yet.
+description: What of an Obsidian vault works in Bloodsidian, and what is not there yet.
 ---
 
 Bloodsidian opens an Obsidian vault in place. You can keep using both: when another program changes a note, the app shows the new text.
@@ -15,22 +15,18 @@ Your settings in `.obsidian` are read and never written.
 | Remarks, `%% like this %%` | Stay in the file, and show only while you edit there |
 | Daily and weekly notes | `Ctrl+D` and `Ctrl+Shift+D`, with your folders, names and templates |
 | Templater | Dates and the title are filled in, such as `<% tp.date.now("YYYY-MM-DD", 7) %>`. Its programs are not run |
-| Tasks plugin | Dates, repeats and the done date, see [Tasks](/docs/tasks/) |
+| Tasks plugin | Dates, repeats, the done date and `tasks` blocks, see [Tasks](/docs/tasks/) |
 | Kanban plugin | A note as a board, in the same file format |
-| Dataview | `LIST`, `TABLE` and `TASK`, see [Queries](/docs/queries/) |
-
-## What can be looked at, not changed
-
-- **Canvases** (`.canvas`) and **Excalidraw drawings**. Drag to move, zoom with the wheel, press `0` to see all. When you rename a note, the
-  canvases that show it get the new name. `![[Map.canvas]]` shows one inside a note.
-- **Bases** (`.base`): their views show as tables and lists. Cards and maps show as tables.
-
-<a class="film" href="/films/canvas.gif"><img src="/films/canvas.webp" width="880" height="547" loading="lazy" alt="Zooming into a canvas, moving it, and showing all of it again" /></a>
+| Spaced Repetition plugin | [Flashcards](/docs/tasks/#flashcards), with the same signs in the note |
+| Dataview | `LIST`, `TABLE`, `TASK` and values within a line, see [Queries](/docs/queries/) |
+| Bases | Tables, lists and cards. Values can be changed, see [Bases](/docs/queries/#bases) |
+| Canvas, Excalidraw plugin | Open and can be changed, see [Canvases and drawings](/docs/canvases/) |
+| `query` blocks | Show what a search finds |
 
 ## What is not there
 
 - Obsidian's plugins and themes do not run.
-- `dataviewjs`, Dataview queries inside a line, and `tasks` blocks are not read.
+- `dataviewjs`, and functions in JavaScript inside a query, are not run. Maps of a base show as tables.
 - There is no sync. A vault in a folder that another program syncs works like any other folder.
 
 If both programs change the same note at once, Bloodsidian shows both versions and asks before it replaces anything.

@@ -1,25 +1,33 @@
 ---
+import Agents from '../components/Agents.astro';
 import Bar from '../components/Bar.astro';
+import Bring from '../components/Bring.astro';
+import BuiltIn from '../components/BuiltIn.astro';
 import CodeExplains from '../components/CodeExplains.astro';
 import Ending from '../components/Ending.astro';
 import Foot from '../components/Foot.astro';
 import NotesConnect from '../components/NotesConnect.astro';
 import Opening from '../components/Opening.astro';
+import Safe from '../components/Safe.astro';
 import Speed from '../components/Speed.astro';
 import TextToPicture from '../components/TextToPicture.astro';
 import Weight from '../components/Weight.astro';
 import Page from '../layouts/Page.astro';
 ---
 
-<Page title="Bloodsidian: blue-blooded knowledge base" description="A fast, native note app for developers on Linux. It opens your Obsidian vault as it is, and draws diagrams, charts and code changes. Try it in your browser.">
+<Page title="Bloodsidian: blue-blooded knowledge base" description="A fast, native note app for Linux. It opens your Obsidian vault as it is, in plain Markdown files, and draws diagrams, charts and code changes. Try it in your browser.">
 	<Bar />
 	<main id="top" tabindex="-1">
 		<Opening />
 		<TextToPicture />
 		<CodeExplains />
+		<Safe />
+		<Agents />
+		<BuiltIn />
 		<NotesConnect />
 		<Speed />
 		<Weight />
+		<Bring />
 		<Ending />
 	</main>
 	<Foot />

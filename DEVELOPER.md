@@ -190,7 +190,8 @@ All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so i
 | `tools/scene-shots.mjs [moments] [scenes]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the scroll scenes. |
 | `tools/gifs.mjs [home] [app]` | Built `dist/`, Playwright Chromium, `ffmpeg`; a graphics chip | Records the moving pictures of the READMEs: `docs/home.gif` here and `docs/images/demo.gif` in `../bloodsidian`. |
 | `tools/docs-films.mjs [name...]` | Built `dist/`, Playwright Chromium, `ffmpeg` | Records the films of the documentation into `public/films/`. |
-| `tools/docs-shots.sh` | The built app in `../bloodsidian`, `hunspell`, ImageMagick | Draws the documentation's pictures of git, older versions and spelling into `public/films/`. |
+| `tools/docs-shots.sh` | The built app in `../bloodsidian`, `hunspell`, ImageMagick | Draws into `public/films/` what the demo cannot show: pictures of git, older versions, spelling, settings, events, flashcards, canvases and drawings for the documentation, and as `home-*` those of the homepage's quiet sections. |
+| `tools/poster.mjs` | Built site, a graphics chip | Takes the finished name from the film as a picture, for computers without a chip: `src/assets/name-*.webp`. |
 | `tools/size.sh [rest] [rounds]` | Built app, Flathub Obsidian, `flatpak`, `kwin_wayland` | Measures memory and disk against Obsidian for `src/film/weight.ts`. |
 | `tools/speed.sh` | Sibling `bloodsidian` checkout and its benchmark | Measures the times for `src/film/speed.ts` and `src/components/Speed.astro`. |
 | `tools/many-notes.sh DIR` | Sibling `bloodsidian` checkout | Makes the 1,001 notes (about 7 MB) used by the measurements. |

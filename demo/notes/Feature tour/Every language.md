@@ -17,7 +17,7 @@ Write in any script, also mixed in one line. The letters come from the fonts on 
 
 ## The app too
 
-The app speaks English and Bengali. Press `Ctrl+P`, type *Bengali* and press Enter. The same way leads back.
+The app speaks eight languages. Press `Ctrl+P`, type *language*, press Enter and choose one. The same way leads back.
 
 - [ ] Write a line in your own language here
 

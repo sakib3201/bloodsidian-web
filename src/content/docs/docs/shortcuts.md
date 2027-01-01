@@ -3,7 +3,7 @@ title: Shortcuts
 description: The keys of Bloodsidian, sorted by what you want to do.
 ---
 
-`Ctrl+P` runs any command by a few letters of its name, and shows its key.
+`Ctrl+P` runs any command by a few letters of its name, and shows its key. You can [change most keys](/docs/settings/#keys-of-your-own).
 
 ## Open and move
 
@@ -24,7 +24,7 @@ description: The keys of Bloodsidian, sorted by what you want to do.
 | Key | What it does |
 |---|---|
 | `Ctrl+F` | Find in the open note |
-| `Ctrl+Shift+F` | Search all notes |
+| `Ctrl+Shift+F` | Search all notes; `Ctrl+Enter` keeps the search |
 | `Ctrl+T` | All tags |
 | `Ctrl+Shift+B` | What links to this note |
 | `Ctrl+Shift+K` | Bookmark this note |
@@ -36,7 +36,9 @@ description: The keys of Bloodsidian, sorted by what you want to do.
 |---|---|
 | `Ctrl+E`, `Escape` | Start and stop writing |
 | `Ctrl+Z`, `Ctrl+Y` | Undo, redo |
-| `Ctrl+B`, `Ctrl+I` | Bold, italic |
+| `Ctrl+B`, `Ctrl+I`, `Ctrl+K` | Bold, italic, link |
+| `Alt+Up`, `Alt+Down` | Move the line, list item or section |
+| `Ctrl+Shift+V` | Paste only the text |
 | `Ctrl+S` | Save now |
 | `Ctrl+H` | Find and replace in this note |
 | `Ctrl+Shift+H` | Replace in all notes |
@@ -52,8 +54,10 @@ description: The keys of Bloodsidian, sorted by what you want to do.
 | `F2` | Rename or move |
 | `Delete` | Delete the note, while you are not writing |
 | `Ctrl+D`, `Ctrl+Shift+D` | Today's note, this week's note |
+| `Ctrl+Shift+A` | Add a line to today's note |
 | `Ctrl+J` | All tasks |
 | `Ctrl+Shift+J` | Calendar |
+| `Ctrl+Alt+J` | Flashcards |
 | `Ctrl+Shift+E` | The note as a board, or as text |
 | `Ctrl+Shift+G` | Git |
 
@@ -61,8 +65,10 @@ description: The keys of Bloodsidian, sorted by what you want to do.
 
 | Key | What it does |
 |---|---|
+| `Ctrl+,` | Settings; `Tab` there shows the keys |
+| `Ctrl++`, `Ctrl+-`, `Ctrl+0` | Larger text, smaller text, as usual. `Ctrl` with the wheel too |
 | `Ctrl+\` | Sidebar |
-| `Ctrl+Shift+O` | Sections |
+| `Ctrl+Shift+O` | Outline |
 | `Ctrl+Shift+P` | Properties |
 | `Ctrl+.` | Close or open the part under a heading |
 | `F11` | Only the note |

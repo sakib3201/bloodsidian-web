@@ -1,0 +1,72 @@
+---
+// A quiet section: what the app does so that no word is lost. The picture comes from tools/docs-shots.sh.
+import Scene from './Scene.astro';
+---
+
+<Scene
+	name="safe"
+	title="Your words are safe."
+	text="Bloodsidian never replaces a version of a note that it has not seen. If another program changed the note too, you choose, and the other version is kept."
+	still
+>
+	<div class="pair">
+		<div class="note">
+			<picture>
+				<source media="(max-width: 47.99rem)" srcset="/films/home-conflict-high.webp" width="400" height="516" />
+				<img
+					src="/films/home-conflict.webp"
+					width="620"
+					height="476"
+					loading="lazy"
+					alt="Another program changed this note. Both versions stand side by side, and there are three choices: Keep mine, Use the other version, and Keep both."
+				/>
+			</picture>
+		</div>
+		<dl>
+			<div>
+				<dt>Go back</dt>
+				<dd>Older versions are kept in a backup folder. See what changed since each, and bring one back.</dd>
+			</div>
+			<div>
+				<dt>Deleted is not gone</dt>
+				<dd>Deleted notes go to the trash folder of your vault, and can be put back in their place.</dd>
+			</div>
+			<div>
+				<dt>Tested for the worst</dt>
+				<dd>The tests cut the power at every step of a save, and let another program write before every step.</dd>
+			</div>
+		</dl>
+	</div>
+</Scene>
+
+<style>
+	.pair {
+		display: grid;
+		align-items: center;
+		align-self: center;
+		gap: 2rem clamp(2rem, 5vw, 4.5rem);
+		width: 100%;
+		max-width: 38.75rem;
+	}
+	dl {
+		display: grid;
+		gap: 1.5rem;
+		margin: 0;
+		line-height: 1.5;
+	}
+	dt {
+		font-weight: 620;
+	}
+	dd {
+		margin: 0.2rem 0 0;
+		color: var(--muted);
+		font-size: 1.0625rem;
+		text-wrap: pretty;
+	}
+	@media (min-width: 60rem) {
+		.pair {
+			grid-template-columns: minmax(0, 38.75rem) minmax(16rem, 1fr);
+			max-width: 68rem;
+		}
+	}
+</style>

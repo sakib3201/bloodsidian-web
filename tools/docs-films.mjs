@@ -54,7 +54,7 @@ const films = {
 		for (let i = 0; i < 4; i++) await key('ArrowRight', 1100);
 	}],
 	write: [NOTE, 'Start here', async (v, page) => {
-		await page.getByRole('button', { name: 'New note' }).click();
+		await page.getByRole('button', { name: 'New note', exact: true }).first().click();
 		await v.type('Plan for spring', 0);
 		await v.key('Enter', 700);
 		await v.go(960, 640);
@@ -148,10 +148,13 @@ const films = {
 		await key('ArrowUp', 800);
 		await key('Enter', 1500);
 	}],
-	bengali: [ALL, 'Every language', null, async ({ rest, command, key }) => {
+	bengali: [ALL, 'Every language', null, async ({ rest, command, key, type }) => {
 		await rest(500);
-		await command('bengali');
-		await rest(1000);
+		await command('language');
+		await rest(900);
+		await type('বাংলা');
+		await rest(400);
+		await key('Enter', 1000);
 		await key('Control+p', 1700);
 	}],
 };

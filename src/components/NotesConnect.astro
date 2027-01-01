@@ -16,7 +16,6 @@ import Scene from './Scene.astro';
 </Scene>
 
 <script>
-	import { playVeins } from '../film/veins';
-	import { prepare } from '../film/stage';
-	prepare('veins', playVeins);
+	import { prepare } from '../film/prepare';
+	prepare('veins', async (root) => (await import('../film/veins')).playVeins(root));
 </script>
