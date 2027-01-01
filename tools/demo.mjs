@@ -12,8 +12,8 @@ const { base, server } = await serve();
 let failed = false;
 /** Places in the example notes, in a window of 1280 x 800: a link, a box to tick, and a note that is only words. */
 const [LINK, TICK, SAMPLE, PLAIN] = [[551, 373], [388, 216], 'Sample project/', '2026-12-14'];
-/** On a phone, below the bar: the third note of the tour in the sidebar, which has scrolled to the open note at its end, and a slider in it. */
-const [SLIDERS, SLIDER] = [94, [200, 474]];
+/** On a phone, below the bar: the third note of the tour in the sidebar, once its list is pulled down to the start, and the knob of a slider in it. */
+const [SLIDERS, SLIDER] = [206, [183, 475]];
 
 /** Reads the demo with a finger. Only Chromium can pretend to have one. */
 async function onPhone(browser, check, problems) {
@@ -59,12 +59,20 @@ async function onPhone(browser, check, problems) {
 	check(!(await typing()), 'phone: the keyboard stays after the box is closed');
 	await page.touchscreen.tap(20, top + 18);
 	await rest(500);
+	// The list stands at the open note, which is its last one.
+	await drag([120, top + 150], [120, top + 450]);
+	await picture('sidebar-start');
 	await page.touchscreen.tap(120, top + SLIDERS);
 	await rest(700);
 	check((await page.title()).startsWith('3 Sliders'), `phone: the sidebar does not open a note: ${await page.title()}`);
-	const still = await picture('note');
+	// The number beside the slider must change, and the note must stay where it is.
+	const part = async (x, y, width, height) => (await page.screenshot({ clip: { x, y: top + y, width, height } })).toString('base64');
+	const seen = async () => [await part(272, SLIDER[1] - 14, 40, 28), await part(0, 60, 340, 180)];
+	const [number, heading] = (await picture('note'), await seen());
 	await drag([SLIDER[0], top + SLIDER[1]], [SLIDER[0] + 90, top + SLIDER[1] + 6]);
-	check((await picture('slider')) !== still, 'phone: a finger does not move a slider');
+	const [moved, stayed] = (await picture('slider'), await seen());
+	check(moved !== number, 'phone: a finger does not move a slider');
+	check(stayed === heading, 'phone: a finger on a slider moves the note');
 	await page.getByRole('button', { name: 'Search' }).tap();
 	await rest(300);
 	check(await typing(), 'phone: searching brings no keyboard');
@@ -118,7 +126,8 @@ async function use(name) {
 		await rest(400);
 		check((await title()).startsWith(note), `${note} does not open: ${await title()}`);
 	};
-	const press = (button) => page.getByRole('button', { name: button, exact: true }).click();
+	/** The page's own button. The app may offer one with the same name further down in the page. */
+	const press = (button) => page.getByRole('button', { name: button, exact: true }).first().click();
 
 	await open();
 	await shot('start');
@@ -245,18 +254,21 @@ async function use(name) {
 	await jump('Every language');
 	await rest(500);
 	await shot('languages');
-	await page.keyboard.press('Control+p');
-	await page.keyboard.type('Bengali');
-	await rest(300);
-	await page.keyboard.press('Enter');
-	await rest(700);
+	/** Chooses a language: the command in the language that the app speaks now, and the name of the other one. */
+	const speak = async (command, language) => {
+		await page.keyboard.press('Control+p');
+		for (const words of [command, language]) {
+			await page.keyboard.type(words);
+			await rest(300);
+			await page.keyboard.press('Enter');
+			await rest(300);
+		}
+		await rest(400);
+	};
+	await speak('language', 'বাংলা');
 	await shot('bengali');
 	await until('the app does not speak Bengali', async () => /[\u0980-\u09ff]/.test(await page.evaluate(() => document.querySelector('[data-buttons]').textContent.replace(/আজ.*?।/g, ''))));
-	await page.keyboard.press('Control+p');
-	await page.keyboard.type('English');
-	await rest(300);
-	await page.keyboard.press('Enter');
-	await rest(300);
+	await speak('ভাষা', 'English');
 
 	// A theme: shown while it is chosen, gone with Escape, kept with Enter, also after coming back.
 	const ground = () => page.evaluate(() => { const c = document.querySelector('canvas'); return [...c.getContext('2d').getImageData(c.width - 30, c.height - 30, 1, 1).data.slice(0, 3)].join(); });

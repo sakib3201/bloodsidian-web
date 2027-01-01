@@ -6,12 +6,17 @@ import highRed from '../assets/app-high-red.webp';
 import high from '../assets/app-high.webp';
 import wideRed from '../assets/app-wide-red.webp';
 import wide from '../assets/app-wide.webp';
+import nameHigh from '../assets/name-high.webp';
+import nameWide from '../assets/name-wide.webp';
 import Letters from './Letters.astro';
+
+/** Where the name stands on two lines. The style sheet below says the same. */
+const HIGH = '(max-width: 40rem) and (min-aspect-ratio: 1/3) and (max-aspect-ratio: 3/4)';
 
 const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRed, highRed].map((src) => getImage({ src, format: 'webp', quality: 82 })));
 ---
 
-<section class="opening" data-opening>
+<section class="opening" data-opening style={`--name-wide: url(${nameWide.src}); --name-high: url(${nameHigh.src})`}>
 	<div class="behind" data-app>
 		<picture>
 			<source media="(max-width: 40rem) and (max-aspect-ratio: 3/4)" srcset={onHigh.src} width={high.width} height={high.height} />
@@ -19,47 +24,56 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 		</picture>
 		<picture class="red">
 			<source media="(max-width: 40rem) and (max-aspect-ratio: 3/4)" srcset={redHigh.src} width={high.width} height={high.height} />
-			<img src={redWide.src} width={wide.width} height={wide.height} alt="" />
+			<img src={redWide.src} width={wide.width} height={wide.height} loading="lazy" alt="" />
 		</picture>
 	</div>
 	<canvas aria-hidden="true"></canvas>
 	<div class="stand" data-stand>
 		<h1 data-word aria-label="Bloodsidian"><span data-part>Blood</span><span data-part>sidian</span></h1>
 	</div>
+	<div class="poster" aria-hidden="true"></div>
 	<div class="below">
 		<p class="tagline" data-tagline><Letters text="Blue-blooded knowledge base" strong={12} /></p>
-		<p class="about">A fast, native note app for developers on Linux. It opens your Obsidian vault as it is.</p>
+		<p class="about">A fast, native note app for Linux. It opens your Obsidian vault as it is, in plain Markdown files.</p>
+		<p class="start"><a class="try" href="/demo/">Try it in your browser</a><a href="#install">Install on Linux</a></p>
 	</div>
 	<button type="button" class="pause" data-pause hidden aria-label="Pause the motion" title="Pause the motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stops" d="M8 5v14M16 5v14"></path><path class="plays" d="M8 5l11 7-11 7z"></path></svg></button>
 </section>
 
-<script is:inline>
+<script is:inline define:vars={{ nameWide: nameWide.src, nameHigh: nameHigh.src, HIGH }}>
 	// Hides the words before the first picture, but only when the film can play, and never for long.
 	(() => {
 		const page = document.documentElement;
-		const gl = window.WebAssembly && document.createElement('canvas').getContext('webgl2');
-		if (!gl) return;
-		// Without a graphics chip the browser draws with the processor, and a film would keep all of it busy. Then there is one still picture.
-		let chip = String(gl.getParameter(gl.RENDERER));
-		const named = /^webkit/i.test(chip) && gl.getExtension('WEBGL_debug_renderer_info');
+		// Without a graphics chip the browser draws with the processor, and a film would keep all of it busy. Then a ready picture of the
+		// name takes its place, and nothing of the film is even loaded. Asking like this costs nothing where there is no chip.
+		const gl = window.WebAssembly && document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+		let chip = gl ? String(gl.getParameter(gl.RENDERER)) : 'software';
+		const named = gl && /^webkit/i.test(chip) && gl.getExtension('WEBGL_debug_renderer_info');
 		if (named) chip = String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL));
-		const honest = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-		for (const one of [gl, honest]) one?.getExtension('WEBGL_lose_context')?.loseContext();
-		if (!honest || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) page.dataset.slow = '';
+		gl?.getExtension('WEBGL_lose_context')?.loseContext();
+		if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) {
+			page.dataset.slow = '';
+			// The words of the page stand there until it has come.
+			const name = new Image();
+			name.onload = () => (page.dataset.poster = '');
+			name.src = matchMedia(HIGH).matches ? nameHigh : nameWide;
+			return;
+		}
 		page.dataset.film = 'waiting';
 		page.dataset.blood = 'red';
 		setTimeout(() => page.dataset.film === 'waiting' && (delete page.dataset.film, delete page.dataset.blood), 5000);
 	})();
 </script>
 <script>
-	import { playOpening } from '../film/opening';
 	const root = document.querySelector<HTMLElement>('[data-opening]');
 	if (root && document.documentElement.dataset.film)
-		playOpening(root).catch((why) => {
-			delete document.documentElement.dataset.film;
-			delete document.documentElement.dataset.blood;
-			console.warn('The opening cannot play:', why);
-		});
+		import('../film/opening')
+			.then(({ playOpening }) => playOpening(root))
+			.catch((why) => {
+				delete document.documentElement.dataset.film;
+				delete document.documentElement.dataset.blood;
+				console.warn('The opening cannot play:', why);
+			});
 </script>
 
 <style>
@@ -117,6 +131,10 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 	:global([data-blood='red']) .behind .red {
 		opacity: 1;
 	}
+	/* Only the film is red, so without it this is not loaded. */
+	:global([data-slow]:not([data-film])) .behind .red {
+		display: none;
+	}
 	:global([data-film='waiting']) .behind {
 		visibility: hidden;
 	}
@@ -163,8 +181,36 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 			display: block;
 		}
 	}
-	:global([data-film]) h1 {
+	:global([data-film]) h1,
+	:global([data-poster]) h1 {
 		color: transparent;
+	}
+	/* The finished name as a picture, where no film can play (tools/poster.mjs, which says these sizes). It is as large as the real
+	   letters, and its waterline is the lower edge of .stand. Only then is it loaded. */
+	.poster {
+		--letters: min(20.5vw, 44svh, 19rem);
+		--above: 1.05;
+		display: none;
+		position: absolute;
+		top: calc(59% - var(--above) * var(--letters));
+		left: 50%;
+		width: calc(6.094 * var(--letters));
+		aspect-ratio: 2200 / 748;
+		translate: -50% 0;
+		background: var(--name-wide) 0 0 / 100% 100%;
+		pointer-events: none;
+	}
+	:global([data-poster]) .poster {
+		display: block;
+	}
+	@media (max-width: 40rem) and (min-aspect-ratio: 1/3) and (max-aspect-ratio: 3/4) {
+		.poster {
+			--letters: min(39vw, 25svh);
+			--above: 1.9;
+			width: calc(2.564 * var(--letters));
+			aspect-ratio: 640 / 1042;
+			background-image: var(--name-high);
+		}
 	}
 	.below {
 		position: absolute;
@@ -187,6 +233,9 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 		--text: var(--link);
 		transition: color 700ms var(--ease);
 	}
+	:global([data-slow]) .tagline :global([data-strong]) {
+		color: var(--link);
+	}
 	/* Said letter by letter, each coming out of a blur. */
 	.tagline :global([data-letter]) {
 		--said: clamp(0, (var(--say) * 1.25 - var(--i)) * 4, 1);
@@ -201,6 +250,64 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 		/* Blood splashes behind it. */
 		text-shadow: 0 0 0.4em var(--ground), 0 0 0.4em var(--ground);
 		font-size: 0.875rem;
+	}
+	/* The two things a visitor can do, from the first moment. */
+	.start {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.6rem 0.75rem;
+		margin: 1.1rem 0 0;
+		font-size: 1rem;
+		line-height: 1.25;
+	}
+	.start a {
+		padding: 0.75rem 1.15rem;
+		border: 1px solid var(--strong-rule);
+		border-radius: 8px;
+		background: var(--ground);
+		color: var(--text);
+		font-weight: 560;
+		text-decoration: none;
+		transition:
+			background-color 200ms var(--ease),
+			border-color 200ms var(--ease);
+	}
+	.start a:hover {
+		border-color: var(--link);
+	}
+	.start .try {
+		border-color: var(--blue);
+		background: var(--blue);
+		color: var(--on-blue);
+		font-weight: 620;
+	}
+	.start .try:hover {
+		background: var(--link);
+	}
+	@media (max-width: 40rem) {
+		.start {
+			gap: 0.6rem;
+			font-size: 0.9375rem;
+		}
+		.start a {
+			padding-inline: 0.8rem;
+		}
+	}
+	/* The smallest phones: one line for the tagline and one button. The way to install stands at the end of the page. */
+	@media (max-width: 23rem) {
+		.tagline {
+			font-size: 1.15rem;
+		}
+		.start a:not(.try) {
+			display: none;
+		}
+	}
+	/* A phone on its side has no room for them; the header leads to the same places. */
+	@media (max-height: 30rem) {
+		.start {
+			display: none;
+		}
 	}
 	.pause {
 		position: absolute;

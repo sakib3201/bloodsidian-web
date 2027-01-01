@@ -2,6 +2,7 @@
 // the clock. A scene plays by itself when it comes into view, takes two seconds, and then rests without any work. When it
 // has left the view it is ready to play again.
 import { Ink } from './ink';
+import { STILL, now } from './prepare';
 
 const SECONDS = 2;
 /** Screens that show 120 or more pictures a second get every second one: nobody sees the difference, and it is half the work. In milliseconds. */
@@ -15,9 +16,6 @@ export const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) 
 export const [TEXT, BLUE, SIGN, MUTED] = [[232, 232, 234], [107, 147, 255], [195, 195, 203], [154, 154, 163]];
 /** When what was drawn moves to its place in the app, and when it is there. */
 export const [LEAVES, LANDS] = [0.8, 0.92];
-
-/** The scene that plays now. Others wait with their preparations, which could make it stop for a moment. */
-let playing: Stage | null = null;
 
 export interface Rect {
 	x: number;
@@ -162,7 +160,7 @@ export class Stage {
 			ink.clock += seconds;
 			at = Math.min(at + seconds / SECONDS, 1);
 			scene.draw(at);
-			playing = at < 1 ? this : null;
+			now.playing = at < 1 ? this : null;
 			if (at < 1) next();
 		};
 		const next = () => (asked ||= requestAnimationFrame(frame));
@@ -177,7 +175,7 @@ export class Stage {
 				if (held !== null) return;
 				if (!isIntersecting) {
 					[plays, at, last, late] = [false, 0, 0, 0];
-					if (playing === this) playing = null;
+					if (now.playing === this) now.playing = null;
 					scene.draw(0);
 				} else if (!plays && (intersectionRatio >= 0.55 || intersectionRect.height >= innerHeight * 0.6)) {
 					// On a low screen a scene can be higher than the window.
@@ -191,7 +189,7 @@ export class Stage {
 		root.addEventListener('focusin', () => {
 			if (held !== null || root.dataset.plays === undefined) return;
 			[plays, at] = [true, 1];
-			if (playing === this) playing = null;
+			if (now.playing === this) now.playing = null;
 			scene.draw(1);
 		});
 		matchMedia(STILL).addEventListener('change', (e) => {
@@ -201,58 +199,4 @@ export class Stage {
 			} else root.dataset.plays = '';
 		});
 	}
-}
-
-/** When scenes do not play: nobody wants motion, or a phone lies on its side, where words and picture do not fit at once. */
-const STILL = '(prefers-reduced-motion: reduce), (max-height: 30rem)';
-
-/** The computer has no graphics chip, or the opening was too much for it. */
-const tooSlow = () => document.documentElement.dataset.slow !== undefined;
-
-const quiet = async () => {
-	while (playing || (['waiting', 'playing'].includes(document.documentElement.dataset.film ?? '') && scrollY < 40)) await new Promise((on) => setTimeout(on, 100));
-};
-
-/** Scenes get ready one after the other, the nearest one first, and never while something plays. */
-const waiting: { root: HTMLElement; start: (root: HTMLElement) => Promise<void> }[] = [];
-let busy = false;
-const far = ({ root }: { root: HTMLElement }) => {
-	const r = root.getBoundingClientRect();
-	return Math.abs(r.top + r.height / 2 - innerHeight / 2);
-};
-const work = async () => {
-	if (busy) return;
-	busy = true;
-	while (waiting.length) {
-		await quiet();
-		const { root, start } = waiting.sort((a, b) => far(b) - far(a)).pop()!;
-		if (tooSlow()) {
-			delete root.dataset.plays;
-			continue;
-		}
-		await start(root).catch((why) => {
-			delete root.dataset.plays;
-			console.warn('The scene cannot play:', why);
-		});
-	}
-	busy = false;
-};
-
-/** Gets a scene ready shortly before it is seen. Whatever fails, the still version stays. */
-export function prepare(name: string, start: (root: HTMLElement) => Promise<void>) {
-	const root = document.querySelector<HTMLElement>(`[data-scene=${name}]`);
-	if (!root || matchMedia(STILL).matches || tooSlow()) return;
-	// Its room is taken at once, so that the page does not jump later.
-	root.dataset.plays = '';
-	const near = new IntersectionObserver(
-		([entry]) => {
-			if (!entry.isIntersecting) return;
-			near.disconnect();
-			waiting.push({ root, start });
-			// First all that came into reach together, so that the nearest of them can be chosen.
-			setTimeout(work);
-		},
-		{ rootMargin: '250%' },
-	);
-	near.observe(root);
 }

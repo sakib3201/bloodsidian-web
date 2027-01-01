@@ -5,6 +5,8 @@ const [STEP, BELOW] = [23, 9];
 /** `reach` tells how far the blood should come, in pixels. It is asked after every scroll, and when `ask` is called. */
 export function vein(bar: HTMLElement, reach: () => number) {
 	const calm = matchMedia('(prefers-reduced-motion: reduce)');
+	// Without a graphics chip every picture of a movement is work for the processor, so the blood is there at once.
+	const slow = document.documentElement.dataset.slow !== undefined;
 	const make = (name: string, kind: string, into: Element) => {
 		const e = document.createElementNS(NS, name);
 		e.setAttribute('class', kind);
@@ -49,7 +51,7 @@ export function vein(bar: HTMLElement, reach: () => number) {
 	const flow = () => {
 		asked = 0;
 		const to = reach();
-		at = calm.matches || Math.abs(to - at) < 0.4 ? to : at + (to - at) * 0.16;
+		at = calm.matches || slow || Math.abs(to - at) < 0.4 ? to : at + (to - at) * 0.16;
 		show();
 		if (at !== to) ask();
 	};
