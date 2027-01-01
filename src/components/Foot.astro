@@ -1,15 +1,98 @@
 ---
-// The end of the homepage: what somebody needs to know before they look for a download.
-import { SOURCE_CODE } from '../source';
+// The end of the homepage: how to install the app, and what to know before.
+import { INSTALL, SOURCE_CODE } from '../source';
 ---
 
+<section class="install" id="install" aria-labelledby="install-title">
+	<h2 id="install-title">Install it on Linux</h2>
+	<div class="line">
+		<pre tabindex="0" aria-label="Install command"><code data-line>{INSTALL}</code></pre>
+		<button type="button" data-copy hidden>Copy</button>
+	</div>
+	<p>For Ubuntu 24.04, Debian 13, Fedora 39 and newer, without <code>sudo</code>. <a href="/docs/install/">Flatpak, RPM and other ways</a></p>
+	<p class="small">This is a pre-alpha: expect mistakes, and keep a backup of your notes.</p>
+</section>
+
 <footer>
-	<p><strong>Bloodsidian runs on Linux.</strong> There is no download yet: start with the demo, or build it from its source code.</p>
-	<nav aria-label="Footer"><a href="/demo/">Demo</a><a href="/docs/">Documentation</a><a href={SOURCE_CODE}>Source code</a></nav>
+	<p><strong>Bloodsidian runs on Linux</strong> with an Intel or AMD processor.</p>
+	<nav aria-label="Footer"><a href="/demo/">Demo</a><a href="/docs/install/">Install</a><a href="/docs/">Documentation</a><a href={SOURCE_CODE}>Source code</a></nav>
 	<p class="small">Written in <a href="https://blood-lang.org">Blood</a>. Not connected with Obsidian, whose name belongs to its makers.</p>
 </footer>
 
+<script>
+	const button = document.querySelector<HTMLButtonElement>('[data-copy]')!;
+	const line = document.querySelector<HTMLElement>('[data-line]')!;
+	let back = 0;
+	if (navigator.clipboard) {
+		button.hidden = false;
+		button.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(line.textContent!);
+				button.textContent = 'Copied';
+			} catch {
+				getSelection()!.selectAllChildren(line);
+				button.textContent = 'Press Ctrl+C';
+			}
+			clearTimeout(back);
+			back = window.setTimeout(() => (button.textContent = 'Copy'), 2500);
+		});
+	}
+</script>
+
 <style>
+	.install {
+		display: grid;
+		gap: 0.9rem;
+		max-width: 80rem;
+		margin: 0 auto;
+		padding: 2rem clamp(1.25rem, 5vw, 4.5rem) 5rem;
+		scroll-margin-top: 4rem;
+		font-size: 1rem;
+		line-height: 1.5;
+	}
+	h2 {
+		margin: 0;
+		font-size: 1.6rem;
+		line-height: 1.2;
+	}
+	.line {
+		display: flex;
+		min-width: 0;
+		max-width: 56rem;
+		border: 1px solid var(--rule);
+		border-radius: 6px;
+		background: var(--code-ground);
+	}
+	pre {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding: 0.85rem 1rem;
+		overflow-x: auto;
+	}
+	code {
+		font: 0.875rem/1.5 var(--font-code);
+		font-variant-ligatures: none;
+	}
+	button {
+		flex: none;
+		min-width: 5.5rem;
+		min-height: 2.75rem;
+		padding: 0 1rem;
+		border: 0;
+		border-left: 1px solid var(--rule);
+		border-radius: 0 5px 5px 0;
+		background: none;
+		color: var(--link);
+		font: 600 1rem/1.2 var(--font);
+		cursor: pointer;
+	}
+	button[hidden] {
+		display: none;
+	}
+	button:hover {
+		background: var(--panel);
+	}
 	footer {
 		display: grid;
 		grid-template-columns: 1fr auto;

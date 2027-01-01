@@ -132,6 +132,8 @@ Numbers on the homepage are never invented. Both scripts use 1,001 generated not
 
 Add a Markdown file under `src/content/docs/docs/` with `title` and `description` frontmatter, then add it to `sidebar` in `astro.config.mjs`. Starlight renders `/docs/`.
 
+Draw every example of a block with the app (`just shot` in `../bloodsidian`) before it goes in. The install line stands in `src/source.ts` for the homepage, and in `docs/install.md`; the app's README has the same one.
+
 ## Checks and debugging
 
 `npm run check` runs, in order:
