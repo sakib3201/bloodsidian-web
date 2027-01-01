@@ -1,0 +1,75 @@
+---
+// A quiet section: agents in the terminal, and what the user lets them do. The pictures come from tools/docs-shots.sh.
+import Scene from './Scene.astro';
+---
+
+<Scene
+	name="agents"
+	title="Agents, on your terms."
+	text="Claude Code, OpenCode and other agents in your terminal can work in the open note through the MCP program that comes with the app. You set what else they may do."
+	still
+>
+	<div class="all">
+		<figure>
+			<div class="note">
+				<picture>
+					<source media="(max-width: 40rem)" srcset="/films/home-agent-high.webp" width="400" height="396" />
+					<img src="/films/home-agent.webp" width="620" height="296" loading="lazy" alt="A note in the app. A thin blue line stands beside its last sentence: An agent wrote this line." />
+				</picture>
+			</div>
+			<figcaption>A blue line marks what an agent wrote. <kbd>Ctrl+Z</kbd> takes it back.</figcaption>
+		</figure>
+		<figure>
+			<div class="note">
+				<picture>
+					<source media="(max-width: 40rem)" srcset="/films/home-may-high.webp" width="356" height="138" />
+					<img src="/films/home-may.webp" width="560" height="112" loading="lazy" alt="Three settings: Agents can read other notes, on. Agents can search all notes, off. Agents can create notes, off." />
+				</picture>
+			</div>
+			<figcaption>These are the settings as they come. The tools that agents get cannot run code in your notes, or delete or rename one.</figcaption>
+		</figure>
+		<p class="how"><a href="/docs/agents/">How to connect an agent</a></p>
+	</div>
+</Scene>
+
+<style>
+	.all {
+		display: grid;
+		align-items: center;
+		align-self: center;
+		gap: 2rem clamp(1.5rem, 3vw, 2.5rem);
+		width: 100%;
+		max-width: 38.75rem;
+	}
+	figure {
+		margin: 0;
+	}
+	figcaption {
+		margin-top: 0.9rem;
+		color: var(--muted);
+		font-size: 1.0625rem;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+	kbd {
+		color: var(--text);
+		font: inherit;
+	}
+	.how {
+		margin: 0;
+		text-align: center;
+	}
+	.how a {
+		display: inline-block;
+		padding: 0.5rem 0.75rem;
+	}
+	@media (min-width: 60rem) {
+		.all {
+			grid-template-columns: 1fr 1fr;
+			max-width: 72rem;
+		}
+		.how {
+			grid-column: 1 / -1;
+		}
+	}
+</style>

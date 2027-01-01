@@ -1,0 +1,64 @@
+---
+// A small section: the languages of the app, and notes from other apps. Names of languages as their speakers write them.
+const languages = [
+	['en', 'English'],
+	['bn', 'বাংলা'],
+	['es', 'Español'],
+	['fr', 'Français'],
+	['pt-BR', 'Português'],
+	['id', 'Bahasa Indonesia'],
+	['ru', 'Русский'],
+	['de', 'Deutsch'],
+];
+---
+
+<section class="bring" id="bring">
+	<div>
+		<h2>Eight languages</h2>
+		<ul>{languages.map(([code, name]) => <li lang={code}>{name}</li>)}</ul>
+		<p>The app speaks these, and your notes can be in any script, also mixed in one line. All but English are new: native speakers have not checked them yet.</p>
+	</div>
+	<div>
+		<h2>Bring your notes</h2>
+		<ul><li>Notion</li><li>Evernote</li><li>Joplin</li><li>Google Keep</li><li>Markdown</li><li>HTML</li><li>Web pages</li></ul>
+		<p>Exports and folders go into a new folder of your vault, and a web page becomes one note. <a href="/docs/import/">How to import</a></p>
+	</div>
+</section>
+
+<style>
+	.bring {
+		display: grid;
+		gap: 3rem clamp(2rem, 7vw, 7rem);
+		max-width: 80rem;
+		margin: 0 auto;
+		padding: clamp(3rem, 9svh, 6rem) clamp(1.25rem, 5vw, 4.5rem);
+		scroll-margin-top: 3rem;
+	}
+	h2 {
+		margin: 0;
+		font: 560 clamp(1.9rem, 1.3rem + 2vw, 2.75rem)/1.05 var(--font-display);
+		letter-spacing: 0;
+	}
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 1.25rem;
+		margin: 1.1rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 1.1875rem;
+		line-height: 1.5;
+	}
+	p {
+		margin: 0.9rem 0 0;
+		color: var(--muted);
+		font-size: 1.0625rem;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+	@media (min-width: 48rem) {
+		.bring {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>

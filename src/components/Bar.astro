@@ -7,6 +7,9 @@ import '../styles/vein.css';
 const scenes = [
 	['text', 'Diagrams'],
 	['code', 'Code'],
+	['safe', 'Safety'],
+	['agents', 'Agents'],
+	['built-in', 'Tools'],
 	['veins', 'Links'],
 	['speed', 'Speed'],
 	['weight', 'Size'],
@@ -138,6 +141,15 @@ const scenes = [
 	:global([data-blood='red']:not([data-away])) .bar {
 		--blue: #f0393f;
 		--link: #ff7277;
+	}
+	/* All names of the scenes need the room. */
+	@media (min-width: 74rem) and (max-width: 87.99rem) {
+		.long {
+			display: none;
+		}
+		.short {
+			display: inline;
+		}
 	}
 	@media (max-width: 73.99rem) {
 		.bar {
