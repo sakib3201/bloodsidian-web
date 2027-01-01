@@ -27,13 +27,25 @@ In a terminal, writing needs `--edit`. From the menu it is on, unless you chose 
 
 A font for this script is missing. The app says so; Noto fonts cover nearly everything.
 
+## A PDF does not open
+
+Install `poppler-utils`. The Flatpak cannot show PDFs yet.
+
+## A web page cannot be saved
+
+Install `curl`. Pages that only a browser can build are refused, and the Flatpak has no internet.
+
+## A reminder does not come
+
+Reminders are off at first: choose "Task reminders" in `Ctrl+P`. They come only while the app runs.
+
 ## Pasting a picture does nothing
 
 Install `wl-clipboard`, which has the program `wl-paste`. In the Flatpak this does not work.
 
 ## Spell check marks nothing
 
-Choose "Check the spelling" in `Ctrl+P`, and install `hunspell` with a word list for your language, such as `hunspell-en`. The Flatpak brings its own.
+Choose "Spell check" in `Ctrl+P`, and install `hunspell` with a word list for your language, such as `hunspell-en`. The Flatpak brings its own.
 
 ## Where things are
 

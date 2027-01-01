@@ -26,6 +26,18 @@ sh get.sh
 If a library is missing, the script names it and says how to get it. There is no version for Windows or macOS yet; the
 [demo](/demo/) runs in the browser.
 
+### Programs for single features
+
+The app runs without these. Only the feature beside them is missing then.
+
+| For | It needs |
+|---|---|
+| [PDFs](/docs/reading/#pdfs) | the package `poppler-utils` |
+| [Saving a web page as a note](/docs/import/#web-pages) | `curl` |
+| Pasting pictures and copied files | `wl-clipboard` |
+| [Spell check](/docs/writing/#spelling) | `hunspell` and word lists, such as `hunspell-en` |
+| [Git](/docs/writing/#git) | `git` |
+
 ## Other ways
 
 Take a file from the [newest release](https://github.com/sakib3201/bloodsidian/releases/latest). `VERSION` stands for its number.
@@ -38,8 +50,8 @@ For any Linux with Flatpak:
 flatpak install --user ./bloodsidian-VERSION.flatpak
 ```
 
-It runs in a sandbox that sees your home folder and has no internet. The sandbox also keeps some things out of reach: for pasting
-pictures, git, running `js` blocks and [agents](/docs/agents/), use one of the other ways.
+It runs in a sandbox that sees your home folder and has no internet. The sandbox also keeps some things out of reach: for PDFs,
+saving web pages, pasting pictures, git, running `js` blocks and [agents](/docs/agents/), use one of the other ways.
 
 ### RPM
 
