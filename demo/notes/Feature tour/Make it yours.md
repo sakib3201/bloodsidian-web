@@ -11,6 +11,7 @@ Press `Ctrl+P`, type *theme* and press Enter. Go through the list with the arrow
 | Warm paper | Long reading |
 | Soft dark | Evenings |
 | High contrast | Letters that stand out most |
+| Blood | Black and red |
 
 Charts, diagrams and code change their colours too:
 

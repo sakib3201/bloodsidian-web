@@ -37,7 +37,7 @@ Open [[Clock drift]], change `hours`, and come back.
 
 ## Obsidian's Bases
 
-This is a view of the file [[Incidents.base]]. Bases can be looked at here, not changed.
+This is a view of the file [[Incidents.base]]. Click a heading to sort by it, or a value to change it in its note.
 
 ![[Incidents.base#Still open]]
 
