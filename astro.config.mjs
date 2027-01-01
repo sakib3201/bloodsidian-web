@@ -12,7 +12,13 @@ export default defineConfig({
 			customCss: ['./src/styles/fonts.css', './src/styles/tokens.css', './src/styles/docs.css', './src/styles/scrollbar.css'],
 			// The app is dark, and so is its website.
 			components: { ThemeProvider: './src/components/AlwaysDark.astro', ThemeSelect: './src/components/Nothing.astro' },
-			sidebar: [{ label: 'Start here', items: [{ label: 'What Bloodsidian is', slug: 'docs' }] }],
+			sidebar: [
+				{ label: 'Start here', items: [{ label: 'What Bloodsidian is', slug: 'docs' }, 'docs/install', 'docs/first-steps', 'docs/obsidian'] },
+				{ label: 'Use it', items: ['docs/reading', 'docs/writing', 'docs/tasks', 'docs/queries', 'docs/shortcuts'] },
+				{ label: 'In a note', items: ['docs/diagrams', 'docs/scripts', 'docs/code-changes'] },
+				{ label: 'Make it yours', items: ['docs/themes', 'docs/agents'] },
+				{ label: 'Help', items: ['docs/help'] },
+			],
 		}),
 	],
 });
