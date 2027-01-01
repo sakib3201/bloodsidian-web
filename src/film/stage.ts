@@ -4,6 +4,8 @@
 import { Ink } from './ink';
 
 const SECONDS = 2;
+/** Screens that show 120 or more pictures a second get every second one: nobody sees the difference, and it is half the work. In milliseconds. */
+export const SHORTEST = 9.5;
 export const clamp = (v: number) => Math.max(0, Math.min(1, v));
 export const ease = (v: number, from: number, to: number) => {
 	const x = clamp((v - from) / (to - from));
@@ -152,6 +154,7 @@ export class Stage {
 		const frame = (ms: number) => {
 			asked = 0;
 			if (!plays || root.dataset.plays === undefined) return;
+			if (last && ms - last < SHORTEST) return next();
 			// Where pictures take this long there is no film to see: then only its end counts.
 			if (last && ms - last > 250 && ++late > 2) at = 1;
 			const seconds = last ? Math.min((ms - last) / 1000, 0.1) : 0;
@@ -203,6 +206,9 @@ export class Stage {
 /** When scenes do not play: nobody wants motion, or a phone lies on its side, where words and picture do not fit at once. */
 const STILL = '(prefers-reduced-motion: reduce), (max-height: 30rem)';
 
+/** The computer has no graphics chip, or the opening was too much for it. */
+const tooSlow = () => document.documentElement.dataset.slow !== undefined;
+
 const quiet = async () => {
 	while (playing || (['waiting', 'playing'].includes(document.documentElement.dataset.film ?? '') && scrollY < 40)) await new Promise((on) => setTimeout(on, 100));
 };
@@ -220,6 +226,10 @@ const work = async () => {
 	while (waiting.length) {
 		await quiet();
 		const { root, start } = waiting.sort((a, b) => far(b) - far(a)).pop()!;
+		if (tooSlow()) {
+			delete root.dataset.plays;
+			continue;
+		}
 		await start(root).catch((why) => {
 			delete root.dataset.plays;
 			console.warn('The scene cannot play:', why);
@@ -231,7 +241,7 @@ const work = async () => {
 /** Gets a scene ready shortly before it is seen. Whatever fails, the still version stays. */
 export function prepare(name: string, start: (root: HTMLElement) => Promise<void>) {
 	const root = document.querySelector<HTMLElement>(`[data-scene=${name}]`);
-	if (!root || matchMedia(STILL).matches) return;
+	if (!root || matchMedia(STILL).matches || tooSlow()) return;
 	// Its room is taken at once, so that the page does not jump later.
 	root.dataset.plays = '';
 	const near = new IntersectionObserver(

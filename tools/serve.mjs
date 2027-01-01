@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-export const root = path.resolve(import.meta.dirname, '../dist');
+/** Another build can be served instead, to compare: FOLDER=... */
+export const root = path.resolve(import.meta.dirname, '..', process.env.FOLDER ?? 'dist');
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.gif': 'image/gif' };
 
 export const fileFor = (url) => {
