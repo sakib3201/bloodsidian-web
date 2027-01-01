@@ -29,3 +29,8 @@
 .starlight-aside--note .starlight-aside__title {
 	color: var(--link);
 }
+
+/* Signs such as `//=` and `=>` stand as they are typed. */
+.sl-markdown-content :is(code, pre) {
+	font-variant-ligatures: none;
+}
