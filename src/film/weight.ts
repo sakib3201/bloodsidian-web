@@ -2,9 +2,9 @@
 // hardens into a small rock with blue light in its cracks. Their areas on the screen stand in the measured proportion. The places come from the page itself, so nothing is said twice.
 import { Stage, ease } from './stage';
 
-/** What `tools/size.sh` measured on 2026-12-25, in megabytes: Bloodsidian, then Obsidian. */
-export const MEMORY = [48, 438] as const;
-export const DISK = [27, 355] as const;
+/** What `tools/size.sh` measured on 2027-01-01 with v0.0.1, in megabytes: Bloodsidian, then Obsidian. */
+export const MEMORY = [49, 442] as const;
+export const DISK = [29, 355] as const;
 const [HARD, FALLS, LANDS, SET] = [0.5, 0.28, 0.54, 0.84];
 
 export async function playWeight(root: HTMLElement) {
