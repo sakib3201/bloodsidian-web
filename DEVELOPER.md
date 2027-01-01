@@ -185,6 +185,7 @@ All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so i
 | `tools/app-shots.sh` | Built `../bloodsidian/bin/bloodsidian`, `magick` | Photographs the real app with `notes/` into `src/assets/*.webp`. |
 | `tools/check.mjs` | Built `dist/`, Playwright Chromium | Checks every page at four widths and saves pictures. |
 | `tools/demo.mjs [browsers]` | Built `dist/`, Playwright browsers | Tests the demo and homepage links as a visitor would. Defaults to `chromium,firefox`. |
+| `tools/film-speed.mjs [chip\|soft\|both]` | Built site, Playwright Chromium | Measures how much processor time the homepage takes, with a graphics chip and without one. `FOLDER=...` measures another build, to compare. |
 | `tools/film-shots.mjs [moments]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the opening film. |
 | `tools/scene-shots.mjs [moments] [scenes]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the scroll scenes. |
 | `tools/gifs.mjs [home] [app]` | Built `dist/`, Playwright Chromium, `ffmpeg`; a graphics chip | Records the moving pictures of the READMEs: `docs/home.gif` here and `docs/images/demo.gif` in `../bloodsidian`. |

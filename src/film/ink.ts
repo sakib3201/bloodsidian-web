@@ -47,6 +47,8 @@ export class Ink {
 	private at!: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
 	/** The programs are made beside the page, so that a scene that plays meanwhile does not stop. */
 	readonly ready: Promise<void>;
+	/** Where the program of the drops keeps the size. Asking for it waits for the graphics chip, so it is asked once. */
+	private room: WebGLUniformLocation | null = null;
 	private lines: WebGLBuffer;
 	private field: WebGLFramebuffer;
 	private fieldSize = [0, 0];
@@ -91,6 +93,7 @@ export class Ink {
 				while (beside && !gl.isContextLost() && !gl.getProgramParameter(made, beside.COMPLETION_STATUS_KHR)) await new Promise((on) => setTimeout(on, 30));
 				if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(logs[i]());
 			}
+			this.room = gl.getUniformLocation(this.drops, 'size');
 			this.at = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(this.light, n)])) as typeof this.at;
 		})();
 		this.lines = gl.createBuffer();
@@ -127,7 +130,7 @@ export class Ink {
 		gl.clear(gl.COLOR_BUFFER_BIT);
 		if (count && shown > 0) {
 			gl.useProgram(this.drops);
-			gl.uniform2f(gl.getUniformLocation(this.drops, 'size'), this.size[0], this.size[1]);
+			gl.uniform2f(this.room, this.size[0], this.size[1]);
 			gl.bufferData(gl.ARRAY_BUFFER, drops.subarray(0, count * 6), gl.STREAM_DRAW);
 			gl.enable(gl.BLEND);
 			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
@@ -139,7 +142,23 @@ export class Ink {
 		if (shown <= 0) return;
 		[y0, y1] = [Math.max(y0, 0), Math.min(y1, this.size[1])];
 		gl.enable(gl.SCISSOR_TEST);
-		gl.scissor(0, Math.max(0, Math.floor((this.size[1] - y1) * density)), this.canvas.width, Math.ceil((y1 - y0) * density));
+		// Only where something can be: a drop reaches as far as its hill, and a box as far as its glow.
+		let [left, right, top, low] = [Infinity, -Infinity, Infinity, -Infinity];
+		const reach = (ax: number, bx: number, ay: number, by: number, far: number) => {
+			[left, right] = [Math.min(left, ax - far, bx - far), Math.max(right, ax + far, bx + far)];
+			[top, low] = [Math.min(top, ay - far, by - far), Math.max(low, ay + far, by + far)];
+		};
+		for (let i = 0; i < count * 6; i += 6) reach(drops[i], drops[i + 2], drops[i + 1], drops[i + 3], Math.max(drops[i + 4], Math.abs(drops[i + 5])) * 2.8 + 4);
+		for (let i = 0; i < 6; i++) {
+			if (states[i * 3] <= 0) continue;
+			const [x, y, w, h] = boxes.subarray(i * 4, i * 4 + 4);
+			// The jagged line of a crack moves the edge by less than three times its size.
+			reach(x - w, x + w, y - h, y + h, 9 * this.unit + 3 * Math.abs(this.crack[2]) + 4);
+		}
+		[left, right] = [Math.max(left, 0), Math.min(right, this.size[0])];
+		[y0, y1] = [Math.max(y0, top), Math.min(y1, low)];
+		if (right <= left || y1 <= y0) return;
+		gl.scissor(Math.floor(left * density), Math.max(0, Math.floor((this.size[1] - y1) * density)), Math.ceil((right - left) * density) + 1, Math.ceil((y1 - y0) * density) + 1);
 		gl.useProgram(this.light);
 		gl.uniform2f(at.size, this.size[0], this.size[1]);
 		gl.uniform1f(at.density, density);

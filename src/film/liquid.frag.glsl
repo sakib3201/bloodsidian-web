@@ -3,7 +3,7 @@
 // The camera looks straight ahead, so the upright plane z = 0, where the drop falls and the words stand, is never
 // distorted: one unit there is always `scale` pixels, and the page can place things on it.
 precision highp float;
-// One of FLOOR, DROP and WORD is defined in front of this file, and SPLASH with FLOOR while the floor mirrors the drop.
+// One of FLOOR, DROP, WORD and SPLINTERS is defined in front of this file, and SPLASH with FLOOR while the floor mirrors the drop.
 
 uniform vec2 size;          // of the picture, in pixels
 uniform float scale;        // pixels in one unit
@@ -24,6 +24,7 @@ uniform int care;           // steps for the word
 uniform vec3 touches[3];    // where a visitor touched the floor, and how long ago
 uniform sampler2D cracks;   // of the floor: how far the next one is, how the splinter leans, and how much blood is there
 uniform sampler2D shape;    // distance to the edge of the word, sharp and soft
+uniform sampler2D splinters; // what SPLINTERS worked out for each pixel: the way to the splinter's middle, and how far the next one is
 uniform sampler2D sheet;    // how the word is pushed, how molten or broken it is, and how far below the climbing front
 out vec4 color;
 
@@ -130,6 +131,21 @@ vec2 own, middle;
 float gap, wide, open_, frozen;
 vec3 moved;
 
+// Which splinter is at a place. That never changes, so it is worked out once for every pixel, and looked up from then on.
+vec3 splinterAt(vec2 p) {
+	float first = 9.0, next = 9.0;
+	vec2 at = LEAN * p / (body * 3.6), home = floor(at), mid, mine;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 c = home + vec2(x, y), to = c + 0.1 + 0.8 * scatter(c) - at;
+		if (dot(to, to) < first) { first = dot(to, to); mid = to; mine = c; }
+	}
+	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+		vec2 c = mine + vec2(x, y), to = c + 0.1 + 0.8 * scatter(c) - at;
+		if (x != 0 || y != 0) next = min(next, dot(0.5 * (mid + to), normalize(to - mid)));
+	}
+	return vec3(mid, next);
+}
+
 void findSplinter(vec2 p) {
 	gap = 9.0;
 	wide = 0.0;
@@ -137,16 +153,12 @@ void findSplinter(vec2 p) {
 	moved = vec3(0.0);
 	frozen = step(split.z, dot(p, split.xy));
 	if (frozen <= 0.0) return;
-	float grain = body * 3.6, first = 9.0;
-	vec2 at = LEAN * p / grain, home = floor(at);
-	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-		vec2 c = home + vec2(x, y), to = c + 0.1 + 0.8 * scatter(c) - at;
-		if (dot(to, to) < first) { first = dot(to, to); middle = to; own = c; }
-	}
-	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
-		vec2 c = own + vec2(x, y), to = c + 0.1 + 0.8 * scatter(c) - at;
-		if (x != 0 || y != 0) gap = min(gap, dot(0.5 * (middle + to), normalize(to - middle)));
-	}
+	float grain = body * 3.6;
+	vec3 known = texelFetch(splinters, ivec2(gl_FragCoord.xy), 0).xyz;
+	middle = known.xy;
+	gap = known.z;
+	// The middle of a splinter is never near the edge of its square.
+	own = floor(LEAN * p / grain + middle);
 	// The whole splinter moves as its middle does: away from the finger, and towards the visitor.
 	vec2 heart = p + inverse(LEAN) * middle * grain;
 	vec2 any = scatter(own + 7.3), away = heart - hand.xy;
@@ -259,6 +271,8 @@ vec3 wordColor(vec3 p, vec3 d) {
 	float heat;
 	float deep = clamp(-wordDistance(vec3(p.xy, 0.0), heat) / body, 0.0, 1.0);
 	vec3 n = wordNormal(p, heat);
+	// Every splinter is either all stone or not there.
+	if (frozen > 0.5) return stoneColor(p, n, d, deep);
 	float facing = clamp(-dot(n, d), 0.0, 1.0);
 	float mirror = 0.05 + 0.95 * pow(1.0 - facing, 5.0);
 	vec3 lamp = normalize(vec3(-0.75, 0.62, 0.35));
@@ -267,15 +281,13 @@ vec3 wordColor(vec3 p, vec3 d) {
 	float gathered = pow(clamp(dot(n, -lamp) * 0.6 + dot(refract(d, n, 0.7), -lamp) * 0.5 + 0.22, 0.0, 1.0), 2.4);
 	float rim = pow(1.0 - facing, 2.0);
 	vec3 molten = DEEP * (0.45 + 1.3 * lit * lit) + vec3(0.03, 0.16, 1.0) * (0.03 + 1.5 * gathered + 0.30 * rim) + BLUE * 0.10 * lit;
-	float cold = frozen;
 	// Thick liquid is lighter at the top, where the lamp reaches it, and nearly black below.
 	vec3 c = molten * mix(0.55, 1.5, smoothstep(-0.3, 0.9, n.y + 0.5 * lit)) + BLUE * 0.22 * smoothstep(0.55, 0.95, lit);
 	// The heartbeat runs through it from the middle.
 	float t = turn - abs(p.x) * 0.13;
-	c += BLUE * (0.95 * exp(-pow((t - 0.2) / 0.10, 2.0)) + 0.55 * exp(-pow((t - 0.55) / 0.12, 2.0)));
+	if (turn < 4.0) c += BLUE * (0.95 * exp(-pow((t - 0.2) / 0.10, 2.0)) + 0.55 * exp(-pow((t - 0.55) / 0.12, 2.0)));
 	vec3 back = reflect(d, n);
 	c += drop.w * studio(back) * vec3(0.66, 0.80, 1.0) * (mirror + mix(0.05, 0.06, heat));
-	if (cold > 0.0) c = mix(c, stoneColor(p, n, d, deep), cold);
 	return c;
 }
 
@@ -357,6 +369,10 @@ void main() {
 	vec2 pixel = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
 	vec3 from = vec3(0.0, camera);
 	vec3 d = normalize(vec3((pixel.x - size.x * 0.5) / scale, (waterline - pixel.y) / scale, 0.0) - from);
+#ifdef SPLINTERS
+	color = vec4(splinterAt((from - d * from.z / d.z).xy), 1.0);
+	return;
+#endif
 	// Nothing is drawn where the page shows through.
 	vec4 all = vec4(0.0);
 	vec2 near;
@@ -390,7 +406,8 @@ void main() {
 		return;
 	}
 	vec3 c = all.rgb;
-	if (turn < 9.0) {
+	// By then the ring is far outside of any screen.
+	if (turn < 3.0) {
 		vec2 blue = turned(vec2(pixel.x - size.x * 0.5, waterline - pixel.y) / scale);
 		// Where it turns it glows for a moment.
 		c = mix(asRed(c), c, blue.x) + max(c - GROUND * 1.2, 0.0) * blue.y * vec3(0.9, 0.5, 1.1);

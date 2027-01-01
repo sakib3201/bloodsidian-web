@@ -30,8 +30,11 @@ export async function playWeight(root: HTMLElement) {
 		ink.gems.set([1, 1, -1, -1]);
 	};
 
+	/** Only a new number is work for the page. */
+	const say = (value: HTMLElement, words: string) => {
+		if (value.textContent !== words) value.textContent = words;
+	};
 	const draw = (p: number) => {
-		stage.clear();
 		let count = 0;
 		stones.forEach(({ x, y, r, value, amount }, i) => {
 			const from = i * 0.07;
@@ -40,13 +43,13 @@ export async function playWeight(root: HTMLElement) {
 			const hard = ease(p, 0.26 + from, HARD + from);
 			boxes.set([x, y, r, r], i * 4);
 			states.set([full, hard, 4 + 26 * (1 - hard)], i * 3);
-			value.textContent = `${Math.round(amount * full)} MB`;
+			say(value, `${Math.round(amount * full)} MB`);
 		});
 		small.forEach(({ x, y, r, value, amount }, i) => {
 			const late = i * 0.08;
 			const t = Math.min(Math.max((p - FALLS - late) / (LANDS - FALLS), 0), 1);
 			value.style.opacity = String(ease(p, LANDS + late, LANDS + 0.12 + late));
-			value.textContent = `${amount} MB`;
+			say(value, `${amount} MB`);
 			// Where it lands it spreads to its square, and then it turns to rock.
 			const spread = ease(p, LANDS - 0.02 + late, LANDS + 0.13 + late);
 			const hard = ease(p, LANDS + 0.08 + late, SET + late);
