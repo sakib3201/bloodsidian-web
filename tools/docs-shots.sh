@@ -85,10 +85,12 @@ part() { # NAME, NOTE, what to show, the size of the window, the part of it, and
     "$app/bin/bloodsidian" "$notes" --edit --size "$4" --no-motion --note "$2" ${3:+--show "$3"} ${6:+--at "$6"} --shot "$tmp/$1.png"
     magick "$tmp/$1.png" -crop "$5" +repage -quality 88 "public/films/home-$1.webp"
 }
-part conflict "How a lease works.md" conflict 620x560 620x516+0+44 "Then it"
-part conflict-high "How a lease works.md" conflict 400x600 400x556+0+44 "Then it"
+part conflict "How a lease works.md" conflict 620x560 620x476+0+84 "Then it"
+part conflict-high "How a lease works.md" conflict 400x600 400x516+0+84 "Then it"
 part agent "How a lease works.md" agent 620x340 620x296+0+44
+part agent-high "How a lease works.md" agent 400x440 400x396+0+44
 part may "How a lease works.md" settings 640x760 560x112+40+537
+part may-high "How a lease works.md" settings 400x1000 356x138+22+651
 part tasks "This week.md" tasks 400x340 400x340+0+0
 part calendar "This week.md" calendar 400x560 400x340+0+205
 part board "Team board.md" board 400x340 400x340+0+0
