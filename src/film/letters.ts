@@ -6,6 +6,8 @@ interface Letter {
 	node: HTMLElement;
 	/** From 0, at rest, to 1, full; and how fast it changes. */
 	fill: number;
+	/** What the page shows now, in hundredths: a letter is only dressed anew when that changes. */
+	worn: number;
 	speed: number;
 	/** The middle, in pixels of the window. */
 	x: number;
@@ -16,7 +18,7 @@ export class Letters {
 	private all: Letter[];
 
 	constructor(root: HTMLElement) {
-		this.all = [...root.querySelectorAll<HTMLElement>('[data-letter]')].map((node) => ({ node, fill: 0, speed: 0, x: 0, y: 0 }));
+		this.all = [...root.querySelectorAll<HTMLElement>('[data-letter]')].map((node) => ({ node, fill: 0, worn: -1, speed: 0, x: 0, y: 0 }));
 	}
 
 	/** Where the letters are. Call it after the page's layout changed. */
@@ -54,7 +56,9 @@ export class Letters {
 	}
 
 	private wear(l: Letter) {
-		const fill = Math.max(0, Math.min(l.fill, 1));
+		const fill = Math.round(Math.max(0, Math.min(l.fill, 1)) * 100) / 100;
+		if (fill === l.worn) return;
+		l.worn = fill;
 		const style = l.node.style;
 		style.fontWeight = String(Math.round(REST + (FULL - REST) * fill));
 		style.color = `color-mix(in oklab, var(--blue) ${Math.round(100 * fill)}%, var(--text))`;

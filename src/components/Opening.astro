@@ -37,7 +37,15 @@ const [onWide, onHigh, redWide, redHigh] = await Promise.all([wide, high, wideRe
 	// Hides the words before the first picture, but only when the film can play, and never for long.
 	(() => {
 		const page = document.documentElement;
-		if (!window.WebAssembly || !document.createElement('canvas').getContext('webgl2')) return;
+		const gl = window.WebAssembly && document.createElement('canvas').getContext('webgl2');
+		if (!gl) return;
+		// Without a graphics chip the browser draws with the processor, and a film would keep all of it busy. Then there is one still picture.
+		let chip = String(gl.getParameter(gl.RENDERER));
+		const named = /^webkit/i.test(chip) && gl.getExtension('WEBGL_debug_renderer_info');
+		if (named) chip = String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL));
+		const honest = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+		for (const one of [gl, honest]) one?.getExtension('WEBGL_lose_context')?.loseContext();
+		if (!honest || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) page.dataset.slow = '';
 		page.dataset.film = 'waiting';
 		page.dataset.blood = 'red';
 		setTimeout(() => page.dataset.film === 'waiting' && (delete page.dataset.film, delete page.dataset.blood), 5000);
