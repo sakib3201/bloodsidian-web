@@ -6,6 +6,8 @@ description: Writing in place, links and tables, older versions, renaming and ti
 Click into a note and type, or press `Ctrl+E`. `Escape` stops writing. The block with the cursor shows its Markdown, and the rest stays formatted.
 Every change touches only the place you edit, so the rest of the file stays exactly as it was.
 
+<a class="film" href="/films/write.gif"><img src="/films/write.webp" width="708" height="622" loading="lazy" alt="Typing a heading and bold words, and inserting a table with a slash" /></a>
+
 ## While you type
 
 - `[[` offers the names of notes.
@@ -23,6 +25,8 @@ The app saves after a short pause, or at once with `Ctrl+S`. Every version it re
 - `Ctrl+Shift+Y` shows the older versions of a note and what changed since each. `Enter` goes back to one, and `Ctrl+Z` takes that back.
 - The newest 40 versions stay, then one of every hour for a month, then one of every day, up to 300.
 - A deleted note goes to `.trash/` in your folder. `Tab` in the same panel lists deleted notes, and `Enter` puts one back.
+
+<p class="shot"><img src="/films/versions.webp" width="880" height="547" loading="lazy" alt="The older versions of a note, with what changed since yesterday" /></p>
 
 If another program changed the same note, the app shows both versions and asks.
 
@@ -42,6 +46,11 @@ These are in `Ctrl+P`:
 | Move the chosen text to a new note | The chosen text gets a note of its own |
 | Pictures no note shows, and notes no note links to | Lists them. Nothing is thrown away before you say so |
 
+## Properties
+
+The properties at the top of a note, such as `tags`, `status` or `due`, open with a click. Click one to change its value, or choose "Add a property". Only that value changes in the file;
+comments, order and quotation marks stay. `Ctrl+Shift+P` shows or hides them.
+
 ## Daily notes and templates
 
 `Ctrl+D` opens the note of today and `Ctrl+Shift+D` the one of this week. Folders, names and templates come from your Obsidian settings. Templates
@@ -52,12 +61,18 @@ fill in `{{date}}` and `{{title}}`.
 Notes can be in any script, also mixed in one line, and Arabic and Hebrew run from right to left. The fonts come from your computer; Noto fonts cover nearly
 everything. The app itself speaks English and Bengali: `Ctrl+P`, then "Use the app in Bengali".
 
+<a class="film" href="/films/bengali.gif"><img src="/films/bengali.webp" width="880" height="547" loading="lazy" alt="The app changes from English to Bengali" /></a>
+
 Spell check is off at first. Choose "Check the spelling" in `Ctrl+P`. It uses the word lists of `hunspell`, such as `hunspell-en` and `hunspell-bn`, several
 at once if you like. `F7` or a right click offers other words, or keeps yours.
+
+<p class="shot"><img src="/films/spelling.webp" width="880" height="547" loading="lazy" alt="Other words for a word that is spelled wrong" /></p>
 
 ## Git
 
 `Ctrl+Shift+G` lists what changed in the folder's git repository. Tick files to commit them, or put a commit into the note. It never pushes.
+
+<p class="shot"><img src="/films/git.webp" width="880" height="547" loading="lazy" alt="The git panel with two changed files, one of them ticked, and a message" /></p>
 
 ## Save a note as a web page
 

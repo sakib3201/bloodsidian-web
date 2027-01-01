@@ -12,8 +12,8 @@ const { base, server } = await serve();
 let failed = false;
 /** Places in the example notes, in a window of 1280 x 800: a link, a box to tick, and a note that is only words. */
 const [LINK, TICK, SAMPLE, PLAIN] = [[551, 373], [388, 216], 'Sample project/', '2026-12-14'];
-/** On a phone, below the bar: the third note of the tour in the sidebar, and a slider in it. */
-const [SLIDERS, SLIDER] = [138, [200, 474]];
+/** On a phone, below the bar: the third note of the tour in the sidebar, which has scrolled to the open note at its end, and a slider in it. */
+const [SLIDERS, SLIDER] = [94, [200, 474]];
 
 /** Reads the demo with a finger. Only Chromium can pretend to have one. */
 async function onPhone(browser, check, problems) {
@@ -257,6 +257,36 @@ async function use(name) {
 	await rest(300);
 	await page.keyboard.press('Enter');
 	await rest(300);
+
+	// A theme: shown while it is chosen, gone with Escape, kept with Enter, also after coming back.
+	const ground = () => page.evaluate(() => { const c = document.querySelector('canvas'); return [...c.getContext('2d').getImageData(c.width - 30, c.height - 30, 1, 1).data.slice(0, 3)].join(); });
+	const themes = async (...keys) => {
+		await page.keyboard.press('Control+p');
+		await page.keyboard.type('choose a theme');
+		await rest();
+		await page.keyboard.press('Enter');
+		await rest();
+		for (const key of keys) {
+			await page.keyboard.press(key);
+			await rest();
+		}
+	};
+	await jump('Make it yours');
+	const dark = await ground();
+	await themes('ArrowDown');
+	await shot('themes');
+	check((await ground()) !== dark, 'a theme is not shown while it is chosen');
+	await page.keyboard.press('Escape');
+	await until('Escape keeps a theme', async () => (await ground()) === dark);
+	await themes('ArrowDown', 'Enter');
+	await until('a theme is not worn', async () => (await ground()) === '255,255,255');
+	await shot('daylight');
+	await until('a theme is not kept', async () => (await kept()).look?.includes('Daylight'));
+	await open();
+	check((await ground()) === '255,255,255', 'a theme is gone after coming back');
+	await page.mouse.click(700, 700);
+	await page.keyboard.press('Control+Alt+0');
+	await until('the default look does not come back', async () => (await ground()) === dark);
 
 	// The keyboard alone: through the page, into the app, and out again.
 	await open();

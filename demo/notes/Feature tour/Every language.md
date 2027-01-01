@@ -21,4 +21,4 @@ The app speaks English and Bengali. Press `Ctrl+P`, type *Bengali* and press Ent
 
 - [ ] Write a line in your own language here
 
-Next: [[Writing with ease]]
+Next: [[Make it yours]]

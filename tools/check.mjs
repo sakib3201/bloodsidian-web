@@ -1,5 +1,5 @@
 // Opens every built page off screen at four widths. Fails on errors, broken links and pages that scroll sideways.
-// Pictures go to .shots/. Run it with `npm run check`, which builds first.
+// It also plays a film of the documentation. Pictures go to .shots/. Run it with `npm run check`, which builds first.
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -30,6 +30,29 @@ await Promise.all(
 		}
 	}),
 );
+// A film in the documentation plays once when it is seen, rests, and plays again when it is asked. It waits for who wants no motion.
+const films = async (reducedMotion) => {
+	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion });
+	await page.goto(base + '/docs/queries/', { waitUntil: 'networkidle' });
+	const film = page.locator('figure.film').first();
+	const says = async (word, within) => film.locator('button', { hasText: word }).waitFor({ timeout: within }).then(() => true, () => false);
+	const moves = () => film.locator('img').evaluate((e) => e.src.startsWith('blob:') && e.complete && e.naturalWidth > 0);
+	await film.scrollIntoViewIfNeeded();
+	if (reducedMotion === 'reduce') {
+		await page.waitForTimeout(600);
+		if (await moves()) problems.push('a film plays for somebody who wants no motion');
+		await film.locator('button').click();
+	}
+	if (!(await says('Stop', 3000)) || (await page.waitForTimeout(400), !(await moves()))) problems.push(`a film does not play (${reducedMotion})`);
+	if (!(await says('Play', 12000)) || (await moves())) problems.push(`a film does not rest (${reducedMotion})`);
+	await film.locator('button').click();
+	await page.waitForTimeout(400);
+	if (!(await moves())) problems.push('a film does not play again');
+	await film.locator('button').click();
+	if (await moves()) problems.push('a film cannot be stopped');
+	await page.close();
+};
+await Promise.all(['no-preference', 'reduce'].map(films));
 await browser.close();
 server.close();
 if (problems.length) {

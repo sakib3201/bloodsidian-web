@@ -16,6 +16,8 @@ chart({type: "area", x: all.map((_, i) => i), y: all, xTitle: "Year"})
 ```
 ````
 
+<a class="film" href="/films/script.gif"><img src="/films/script.webp" width="708" height="622" loading="lazy" alt="Moving sliders and choosing a value, and the result follows" /></a>
+
 The script runs from top to bottom, and again after every change of a control. "Save as default" writes the chosen values into the first lines of the block, such
 as `//= "Years": 12`.
 

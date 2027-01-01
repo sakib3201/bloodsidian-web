@@ -32,6 +32,8 @@ The first lines are optional:
 
 A line such as `=== Step 2: a title` begins the next step. Each step is a patch on top of the one before, and the app plays them one after another.
 
+<a class="film" href="/films/code.gif"><img src="/films/code.webp" width="708" height="622" loading="lazy" alt="Playing three steps of a code change" /></a>
+
 `Ctrl+Shift+G` can put a commit from your repository into the note.
 
 ## Live code

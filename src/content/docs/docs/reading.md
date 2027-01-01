@@ -22,6 +22,8 @@ The app remembers where you stopped reading.
 
 `Ctrl+Shift+F` searches all notes and opens the result at the line.
 
+<a class="film" href="/films/find.gif"><img src="/films/find.webp" width="880" height="547" loading="lazy" alt="Typing lease into the search, going through the results and opening one" /></a>
+
 | You type | It finds |
 |---|---|
 | `queue retry` | notes with both words |
@@ -37,6 +39,8 @@ The app remembers where you stopped reading.
 - `Ctrl+G` opens the graph of all notes. Drag to move, zoom with the wheel, and click a note to open it. `Tab` shows only what is around the
   current note.
 
+<a class="film" href="/films/graph.gif"><img src="/films/graph.webp" width="880" height="547" loading="lazy" alt="The graph of all notes, then only the notes around one" /></a>
+
 [See the graph in the demo](/demo/?show=graph)
 
 ## Read in peace
@@ -45,6 +49,8 @@ The app remembers where you stopped reading.
 - `F11` shows only the note.
 - `F5` shows the note step by step, for presenting it. The arrow keys go on and back.
 - `Ctrl+Shift+M` turns all movement off.
+
+<a class="film" href="/films/slides.gif"><img src="/films/slides.webp" width="708" height="622" loading="lazy" alt="A note that appears step by step" /></a>
 
 ## KDE search
 

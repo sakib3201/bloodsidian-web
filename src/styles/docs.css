@@ -34,3 +34,38 @@
 .sl-markdown-content :is(code, pre) {
 	font-variant-ligatures: none;
 }
+
+/* Pictures and films of the app. */
+.sl-markdown-content .film,
+.sl-markdown-content .shot {
+	position: relative;
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: 0;
+}
+.sl-markdown-content :is(.film, .shot) img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	border: 1px solid var(--rule);
+	border-radius: 6px;
+}
+.film button {
+	position: absolute;
+	right: 0.6rem;
+	bottom: 0.6rem;
+	min-width: 4.5rem;
+	min-height: 2.75rem;
+	margin: 0;
+	padding: 0 1rem;
+	border: 1px solid var(--strong-rule);
+	border-radius: 6px;
+	background: var(--panel);
+	color: var(--link);
+	font: 600 1rem/1.2 var(--font);
+	cursor: pointer;
+}
+.film button:hover {
+	color: var(--text);
+}
