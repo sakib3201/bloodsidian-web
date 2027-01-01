@@ -38,6 +38,7 @@ the headings warmer." `Ctrl+Alt+Z` takes that back.
 ## What agents can and cannot do
 
 - They can read the open note, its links and your selection, and change the open note when the app is open for writing.
+- They can test a [script](/docs/scripts/) or a [`graph` block](/docs/diagrams/) before they write it into the note.
 - They cannot run code blocks, delete or rename notes, or change a note that is not open.
 - Through Bloodsidian they read nothing outside the vault. What the agent's own tools may do, you decide in the agent.
 - Each change names the version of the note it was made for. If you typed in the meantime, nothing is written and the agent must look again.

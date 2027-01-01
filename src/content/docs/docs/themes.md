@@ -8,10 +8,12 @@ description: Choose a theme, make your own, follow the desktop's light and dark,
 Press `Ctrl+P` and type "Choose a theme". There are Daylight, Warm paper, Soft dark and High contrast besides the app's own. Each is shown while you go through the
 list. `Enter` keeps it, and `Escape` brings the old look back.
 
+<a class="film" href="/films/themes.gif"><img src="/films/themes.webp" width="880" height="547" loading="lazy" alt="Going through the themes, each shown at once, and keeping Warm paper" /></a>
+
 With "Follow the desktop's light and dark" the app has one theme for each, and changes with the desktop. Choosing a theme then changes the one you see. This needs a desktop with
 the usual portal, such as KDE Plasma or GNOME.
 
-The demo in the browser has no themes.
+You can try the themes [in the demo](/demo/?note=Make%20it%20yours). Following the desktop and themes of your own are only in the Linux app.
 
 ## Change single things
 

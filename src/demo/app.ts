@@ -115,7 +115,7 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 	const widths = painter.widths();
 	give('set_width', new Uint8Array(widths.buffer));
 	const zone = -new Date().getTimezoneOffset() * 60;
-	const vault: Vault = { notes: before.notes ?? examples.notes, folders: before.folders ?? [], open: examples.open, saved: before.saved ?? examples.saved, reads };
+	const vault: Vault = { notes: before.notes ?? examples.notes, folders: before.folders ?? [], open: examples.open, saved: before.saved ?? examples.saved, reads, look: before.look ?? '' };
 	// The first note tells how to undo changes, which phones cannot make.
 	if (reads) vault.notes = vault.notes.map((n) => ({ ...n, text: n.text.replace(' Your changes stay in this browser, and **Reset** at the top undoes them all.', '') }));
 	// Pictures on the homepage lead to one note, or to the graph.
@@ -148,8 +148,8 @@ export async function openApp(canvas: HTMLCanvasElement, field: HTMLTextAreaElem
 		clearTimeout(waits);
 		waits = undefined;
 		if (gone || dead) return;
-		const { notes, folders, saved } = JSON.parse(tell(TELL.vault)) as Vault;
-		if (!keep(changed ? { notes, folders, saved } : { saved })) told.trouble('full');
+		const { notes, folders, saved, look } = JSON.parse(tell(TELL.vault)) as Vault;
+		if (!keep(changed ? { notes, folders, saved, look } : { saved, look })) told.trouble('full');
 	};
 	const errands = () => {
 		const news = ui.ask((e, handle) => e.news(handle)) >>> 0;

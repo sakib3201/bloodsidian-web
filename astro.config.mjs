@@ -11,7 +11,7 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'Bloodsidian on GitHub', href: SOURCE_CODE }],
 			customCss: ['./src/styles/fonts.css', './src/styles/tokens.css', './src/styles/docs.css', './src/styles/scrollbar.css'],
 			// The app is dark, and so is its website.
-			components: { ThemeProvider: './src/components/AlwaysDark.astro', ThemeSelect: './src/components/Nothing.astro' },
+			components: { ThemeProvider: './src/components/AlwaysDark.astro', ThemeSelect: './src/components/Nothing.astro', MarkdownContent: './src/components/Films.astro' },
 			sidebar: [
 				{ label: 'Start here', items: [{ label: 'What Bloodsidian is', slug: 'docs' }, 'docs/install', 'docs/first-steps', 'docs/obsidian'] },
 				{ label: 'Use it', items: ['docs/reading', 'docs/writing', 'docs/tasks', 'docs/queries', 'docs/shortcuts'] },

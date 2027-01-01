@@ -128,6 +128,12 @@ Numbers on the homepage are never invented. Both scripts use 1,001 generated not
 - **Size and memory:** `tools/size.sh [seconds to rest] [rounds]` measures Bloodsidian and Obsidian side by side on a hidden `kwin_wayland` screen. Defaults are 40 seconds and 3 rounds; the documented longer run is `tools/size.sh 60 3` (about 7 minutes). Put the results into `MEMORY` and `DISK` in `src/film/weight.ts`, with the date. It needs the built app and Obsidian from Flathub.
 - **Speed:** `tools/speed.sh` runs the app's own benchmark three times and prints middle and slowest times. Put the middle times into `MEASURED` in `src/film/speed.ts` and the slowest into the explanation in `src/components/Speed.astro`, with the date. Say what was measured and on which computer.
 
+### Films in the documentation
+
+`node tools/docs-films.mjs [NAME...]` records them from the built demo into `public/films/`: `NAME.gif`, which plays once, and `NAME.webp`, its last picture. Each one is a few lines in that
+script: the note it starts in, and what a visitor does. It needs `ffmpeg` and takes about a minute for all of them. `tools/docs-shots.sh` draws what the demo cannot show (git, older versions,
+spelling) with the app itself. In a page, a film is a link with the class `film` to the GIF, around its last picture; `src/components/Films.astro` lets it play when it is seen.
+
 ### Add a documentation page
 
 Add a Markdown file under `src/content/docs/docs/` with `title` and `description` frontmatter, then add it to `sidebar` in `astro.config.mjs`. Starlight renders `/docs/`.
@@ -182,6 +188,8 @@ All links in the site are root-relative (`/demo/`, `/docs/`, `/film.wasm`), so i
 | `tools/film-shots.mjs [moments]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the opening film. |
 | `tools/scene-shots.mjs [moments] [scenes]` | Built site on `PORT`, Playwright Chromium | Photographs moments of the scroll scenes. |
 | `tools/gifs.mjs [home] [app]` | Built `dist/`, Playwright Chromium, `ffmpeg`; a graphics chip | Records the moving pictures of the READMEs: `docs/home.gif` here and `docs/images/demo.gif` in `../bloodsidian`. |
+| `tools/docs-films.mjs [name...]` | Built `dist/`, Playwright Chromium, `ffmpeg` | Records the films of the documentation into `public/films/`. |
+| `tools/docs-shots.sh` | The built app in `../bloodsidian`, `hunspell`, ImageMagick | Draws the documentation's pictures of git, older versions and spelling into `public/films/`. |
 | `tools/size.sh [rest] [rounds]` | Built app, Flathub Obsidian, `flatpak`, `kwin_wayland` | Measures memory and disk against Obsidian for `src/film/weight.ts`. |
 | `tools/speed.sh` | Sibling `bloodsidian` checkout and its benchmark | Measures the times for `src/film/speed.ts` and `src/components/Speed.astro`. |
 | `tools/many-notes.sh DIR` | Sibling `bloodsidian` checkout | Makes the 1,001 notes (about 7 MB) used by the measurements. |

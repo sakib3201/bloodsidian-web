@@ -6,6 +6,8 @@ export interface Vault {
 	folders?: string[];
 	open?: string;
 	saved?: unknown;
+	/** The theme and the language that were chosen. */
+	look?: string;
 	/** The notes can be read, not changed: on phones. */
 	reads?: boolean;
 }
