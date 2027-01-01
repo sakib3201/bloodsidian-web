@@ -26,7 +26,7 @@ import Scene from './Scene.astro';
 		<details>
 			<summary>How this was measured</summary>
 			<p>
-				With 1,001 notes on a laptop with a Core i7-8565U. Half of all tries were at least this fast; the slowest note took 40 ms and the slowest letter 22 ms. The time of the graphics chip is not
+				With 1,001 notes on a laptop with a Core i7-8565U. Half of all tries were at least this fast; the slowest note took 24 ms and the slowest letter 4 ms. The time of the graphics chip is not
 				in them.
 			</p>
 		</details>
@@ -34,9 +34,8 @@ import Scene from './Scene.astro';
 </Scene>
 
 <script>
-	import { playSpeed } from '../film/speed';
-	import { prepare } from '../film/stage';
-	prepare('speed', playSpeed);
+	import { prepare } from '../film/prepare';
+	prepare('speed', async (root) => (await import('../film/speed')).playSpeed(root));
 </script>
 
 <style>

@@ -18,9 +18,8 @@ import Scene from './Scene.astro';
 </Scene>
 
 <script>
-	import { playText } from '../film/text';
-	import { prepare } from '../film/stage';
-	prepare('text', playText);
+	import { prepare } from '../film/prepare';
+	prepare('text', async (root) => (await import('../film/text')).playText(root));
 </script>
 
 <style>

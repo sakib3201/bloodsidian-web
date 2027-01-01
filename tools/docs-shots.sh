@@ -91,10 +91,13 @@ part agent "How a lease works.md" agent 620x340 620x296+0+44
 part agent-high "How a lease works.md" agent 400x440 400x396+0+44
 part may "How a lease works.md" settings 640x760 560x112+40+537
 part may-high "How a lease works.md" settings 400x1000 356x138+22+651
-part tasks "This week.md" tasks 400x340 400x340+0+0
-part calendar "This week.md" calendar 400x560 400x340+0+205
-part board "Team board.md" board 400x340 400x340+0+0
-part flashcards "Words of the queue.md" answer 400x340 400x340+0+0
-part query "What went wrong.md" "" 400x420 400x340+0+44
-part drawing "Lease sketch.excalidraw" "" 400x340 400x340+0+0
+# One shape for the grid: what is inside the box of each, without the app around it.
+part tasks "This week.md" tasks 440x400 384x311+25+35
+part calendar "This week.md" calendar 440x640 390x316+25+54
+part board "Team board.md" board 400x340 400x324+0+4
+part flashcards "Words of the queue.md" answer 440x400 408x274+16+51
+magick public/films/home-flashcards.webp -gravity north -background '#1a1a1e' -extent 408x331 -quality 88 public/films/home-flashcards.webp
+part query "What went wrong.md" "" 430x440 400x339+15+79
+magick public/films/home-query.webp -gravity center -background '#0f0f11' -extent 418x339 -quality 88 public/films/home-query.webp
+part drawing "Lease sketch.excalidraw" "" 400x370 390x316+5+50
 ls -l public/films/{versions,git,spelling,settings,events,flashcards,canvas-change,drawing,home-*}.webp

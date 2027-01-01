@@ -9,7 +9,7 @@ export function openFrom(go: HTMLAnchorElement, flood: HTMLElement) {
 		go.style.setProperty('--x', `${((e.clientX - r.left) / r.width) * WIDE}px`);
 		go.style.setProperty('--y', `${((e.clientY - r.top) / r.height) * HIGH}px`);
 	});
-	if (!matchMedia('(prefers-reduced-motion: reduce)').matches && go.getBoundingClientRect().top > innerHeight) {
+	if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.slow === undefined && go.getBoundingClientRect().top > innerHeight) {
 		go.dataset.apart = '';
 		const seen = new IntersectionObserver(([{ isIntersecting }]) => {
 			if (!isIntersecting) return;

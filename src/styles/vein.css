@@ -35,6 +35,9 @@
 	filter: drop-shadow(0 0 5px var(--blue));
 	transition: opacity 200ms;
 }
+[data-slow] .vein :is(.blood, .drop) {
+	filter: none;
+}
 .vein .drop.dry {
 	opacity: 0;
 }

@@ -44,7 +44,7 @@ const times = Math.floor(MEMORY[1] / MEMORY[0]);
 		<details>
 			<summary>How this was measured</summary>
 			<p>
-				Obsidian 1.15.1 with no plugins, on the same Linux laptop, each with the same note open and a minute to settle. Memory counts every process of the app; what the graphics chip holds is
+				Obsidian 1.15.1 with no plugins, on the same Linux laptop, each with the same note open and 40 seconds to settle. Memory counts every process of the app; what the graphics chip holds is
 				not in it. Disk counts the app alone, without notes and without the extra tools that Flathub packs with Obsidian. Obsidian also does things that Bloodsidian does not, such as plugins, syncing and phones.
 			</p>
 		</details>
@@ -52,9 +52,8 @@ const times = Math.floor(MEMORY[1] / MEMORY[0]);
 </Scene>
 
 <script>
-	import { prepare } from '../film/stage';
-	import { playWeight } from '../film/weight';
-	prepare('weight', playWeight);
+	import { prepare } from '../film/prepare';
+	prepare('weight', async (root) => (await import('../film/weight')).playWeight(root));
 </script>
 
 <style>
